@@ -1,0 +1,3155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ea580c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ComandaGo" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <title>ComandaGo — Pedidos, Logística y Entrega a Domicilio</title>
+  <meta name="description" content="Plataforma integral para toma de pedidos de restaurante, gestión de entregas con mapa interactivo, prueba de entrega y seguimiento en vivo para el cliente." />
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    /* Utilidades mínimas de scroll y animaciones suaves respetando tokens del entorno */
+
+    /* Paleta semántica autónoma para app móvil (claro / oscuro automático) */
+    :root, html.light {
+      color-scheme: light;
+      --background: #f6f7f9;
+      --content: #f1f3f6;
+      --card: #ffffff;
+      --sidebar: #ffffff;
+      --card-border: #e5e7eb;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --code-foreground: #c2410c;
+      --primary: #ea580c;
+      --primary-foreground: #ffffff;
+      --secondary: #fff7ed;
+      --secondary-foreground: #9a3412;
+      --accent: #fed7aa;
+      --link: #c2410c;
+      --success: #15803d;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(.light) {
+        color-scheme: dark;
+        --background: #0b1120;
+        --content: #111827;
+        --card: #162032;
+        --sidebar: #162032;
+        --card-border: #25334a;
+        --border: #25334a;
+        --foreground: #f8fafc;
+        --muted-foreground: #94a3b8;
+        --placeholder: #64748b;
+        --code-foreground: #fb923c;
+        --primary: #f97316;
+        --primary-foreground: #0b1120;
+        --secondary: #2a1a10;
+        --secondary-foreground: #fdba74;
+        --accent: #431407;
+        --link: #fb923c;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #ef4444;
+      }
+    }
+
+    html {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      background: var(--background);
+      color: var(--foreground);
+    }
+    header {
+      padding-top: env(safe-area-inset-top);
+    }
+    #mobile-cart-bar {
+      bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    }
+
+    * { box-sizing: border-box; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.75; }
+      70% { transform: scale(1.75); opacity: 0; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter { animation: toastIn 220ms ease-out forwards; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter { animation: fadeSlide 220ms ease-out; }
+
+    /* Lienzo de firma responsivo */
+    #signature-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen m-0 p-0">
+
+  <!-- Contenedor raíz -->
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- Barra superior fija -->
+    <header class="sticky top-0 z-30 bg-[var(--card)]/95 backdrop-blur border-b border-[var(--border)]">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+        <!-- Marca -->
+        <button onclick="setView('pedidos')" class="flex items-center gap-2.5 text-left shrink-0 group focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shadow-sm transition-transform group-hover:scale-105">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3"/>
+              <rect x="9" y="11" width="14" height="10" rx="2"/>
+              <circle cx="12" cy="16" r="1"/>
+              <circle cx="20" cy="16" r="1"/>
+              <path d="M12 7h.01"/>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <div class="font-bold text-base tracking-tight flex items-center gap-1.5">
+              <span>ComandaGo</span>
+              <span class="hidden sm:inline-block text-xs font-medium px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Delivery</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] hidden sm:block">Brasa Urbana · Roma Norte, CDMX</p>
+          </div>
+        </button>
+
+        <!-- Navegación principal (desktop) -->
+        <nav aria-label="Módulos principales" class="hidden md:flex items-center gap-1 p-1 rounded-xl bg-[var(--content)] border border-[var(--border)]">
+          <button data-nav="pedidos" onclick="setView('pedidos')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 whitespace-nowrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <span>Toma de Pedidos</span>
+          </button>
+          <button data-nav="repartidor" onclick="setView('repartidor')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 whitespace-nowrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>
+            <span>Repartidor</span>
+            <span id="nav-driver-badge" class="hidden text-xs font-semibold px-1.5 py-0.2 rounded-full tabular-nums"></span>
+          </button>
+          <button data-nav="seguimiento" onclick="setView('seguimiento')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 whitespace-nowrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Seguimiento en Vivo</span>
+          </button>
+        </nav>
+
+        <!-- Acciones derechas -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="kitchen-drawer-btn" onclick="openKitchenModal()" class="text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] transition-colors flex items-center gap-1.5" title="Gestionar cola de cocina y despacho">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" opacity="0"/><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" x2="18" y1="17" y2="17"/></svg>
+            <span class="hidden sm:inline">Cocina</span>
+            <span id="kitchen-count-badge" class="px-1.5 rounded-full text-xs font-semibold tabular-nums bg-[var(--secondary)] text-[var(--secondary-foreground)]">0</span>
+          </button>
+
+          <button id="auth-header-btn" onclick="onAuthHeaderClick()" class="text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] transition-colors flex items-center gap-1.5 shrink-0" title="Cuenta de usuario">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+            <span id="auth-header-label">Entrar</span>
+          </button>
+
+          <button id="header-cart-btn" onclick="toggleMobileCart(true)" class="lg:hidden relative px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold flex items-center gap-1.5">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+            <span id="header-cart-count" class="tabular-nums">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navegación móvil deslizable -->
+      <div class="md:hidden border-t border-[var(--border)] px-3 py-1.5 overflow-x-auto no-scrollbar flex items-center gap-1.5 bg-[var(--card)]">
+        <button data-nav="pedidos" onclick="setView('pedidos')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-1.5">
+          <span>Toma de Pedidos</span>
+        </button>
+        <button data-nav="repartidor" onclick="setView('repartidor')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-1.5">
+          <span>Repartidor</span>
+          <span id="nav-driver-badge-mob" class="hidden text-xs font-semibold px-1.5 rounded-full tabular-nums"></span>
+        </button>
+        <button data-nav="seguimiento" onclick="setView('seguimiento')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-1.5">
+          <span>Seguimiento en Vivo</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6 pb-24 lg:pb-8">
+      <!-- Vista 1: Toma de Pedidos -->
+      <section id="view-pedidos" class="view-enter"></section>
+
+      <!-- Vista 2: Repartidor -->
+      <section id="view-repartidor" class="hidden view-enter"></section>
+
+      <!-- Vista 3: Seguimiento en Vivo -->
+      <section id="view-seguimiento" class="hidden view-enter"></section>
+    </main>
+
+    <!-- Barra flotante de carrito en móvil (solo en vista de pedidos con items) -->
+    <div id="mobile-cart-bar" class="hidden lg:hidden fixed bottom-3 inset-x-3 z-20">
+      <button onclick="toggleMobileCart(true)" class="w-full rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] px-4 py-3 shadow-lg flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="mob-bar-count" class="w-6 h-6 rounded-full bg-[var(--background)]/20 text-xs font-bold flex items-center justify-center tabular-nums">0</span>
+          <span class="text-sm font-semibold">Ver mi pedido</span>
+        </div>
+        <span id="mob-bar-total" class="text-sm font-bold tabular-nums">$0</span>
+      </button>
+    </div>
+
+    <!-- Drawer del carrito móvil -->
+    <div id="mobile-cart-drawer" class="hidden fixed inset-0 z-50 lg:hidden">
+      <div class="absolute inset-0 bg-black/50 backdrop-blur-[1px]" onclick="toggleMobileCart(false)"></div>
+      <div class="absolute inset-x-0 bottom-0 max-h-[88vh] bg-[var(--card)] rounded-t-2xl border-t border-[var(--border)] flex flex-col overflow-hidden shadow-2xl">
+        <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+          <h2 class="font-semibold text-base">Tu pedido</h2>
+          <button onclick="toggleMobileCart(false)" class="p-1.5 rounded-lg hover:bg-[var(--content)] text-[var(--muted-foreground)]" aria-label="Cerrar carrito">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div id="mobile-cart-body" class="p-4 overflow-y-auto flex-1"></div>
+      </div>
+    </div>
+
+    <!-- Modal genérico (Personalización, Checkout, Prueba de Entrega, Cocina) -->
+    <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="absolute inset-0 bg-black/55 backdrop-blur-[1px]" onclick="closeModal()"></div>
+      <div id="modal-panel" class="relative w-full sm:max-w-lg max-h-[92vh] bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+        <div id="modal-header" class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0"></div>
+        <div id="modal-body" class="p-5 overflow-y-auto flex-1"></div>
+        <div id="modal-footer" class="hidden px-5 py-3.5 border-t border-[var(--border)] bg-[var(--content)]/60 shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- Contenedor de notificaciones toast -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-[90vw] sm:max-w-sm pointer-events-none"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. UTILIDADES Y PERSISTENCIA SEGURA
+    // =========================================================================
+    const STORAGE_KEY = 'comandago_delivery_state_v1';
+
+    function safeLoad() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeSave(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // Ignorar en entornos sandbox sin localStorage persistente
+      }
+    }
+
+    function formatMXN(num) {
+      const n = Number(num || 0);
+      return '$' + n.toLocaleString('es-MX', { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+    }
+
+    function formatTime(isoOrDate) {
+      const d = isoOrDate ? new Date(isoOrDate) : new Date();
+      return d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function generateOrderCode() {
+      const digits = Math.floor(1000 + Math.random() * 9000);
+      return 'CG-' + digits;
+    }
+
+    function generatePIN() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    function minutesAgoISO(mins) {
+      return new Date(Date.now() - mins * 60000).toISOString();
+    }
+
+    // Lectura de paleta semántica del host para SVG / Canvas adaptativos
+    function getThemeColors() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (name, fb) => (s.getPropertyValue(name) || '').trim() || fb;
+      return {
+        isLight,
+        bg: v('--background', isLight ? '#f8fafc' : '#0f172a'),
+        card: v('--card', isLight ? '#ffffff' : '#1e293b'),
+        content: v('--content', isLight ? '#f1f5f9' : '#0f172a'),
+        border: v('--border', isLight ? '#e2e8f0' : '#334155'),
+        fg: v('--foreground', isLight ? '#0f172a' : '#f8fafc'),
+        muted: v('--muted-foreground', isLight ? '#64748b' : '#94a3b8'),
+        primary: v('--primary', '#ea580c'),
+        primaryFg: v('--primary-foreground', '#ffffff'),
+        success: v('--success', '#16a34a'),
+        warning: v('--warning', '#d97706'),
+        error: v('--error', '#dc2626'),
+        link: v('--link', '#2563eb'),
+        // Colores de mapa urbano neutros con excelente contraste
+        mapBg: isLight ? '#eef2f6' : '#111827',
+        mapBlock: isLight ? '#e2e8f0' : '#1f2937',
+        mapPark: isLight ? '#dcfce7' : '#142921',
+        mapRoad: isLight ? '#ffffff' : '#2d3748',
+        mapRoadMajor: isLight ? '#fef3c7' : '#374151',
+        mapLabel: isLight ? '#64748b' : '#9ca3af',
+      };
+    }
+
+    // =========================================================================
+    // 2. DATOS DEL MENÚ, ILUSTRACIONES SVG Y MAPA DE ZONAS (ROMA / CONDESA)
+    // =========================================================================
+    const RESTAURANT_COORDS = { x: 48, y: 48, name: 'Brasa Urbana', address: 'Av. Álvaro Obregón 142, Roma Norte' };
+
+    const DELIVERY_ZONES = [
+      { id: 'roma-norte', name: 'Roma Norte', etaMin: 18, x: 64, y: 36, ref: 'Colima y Orizaba' },
+      { id: 'condesa', name: 'Condesa', etaMin: 22, x: 26, y: 56, ref: 'Parque México' },
+      { id: 'roma-sur', name: 'Roma Sur', etaMin: 24, x: 56, y: 74, ref: 'Medellín y Baja California' },
+      { id: 'juarez', name: 'Juárez', etaMin: 28, x: 76, y: 20, ref: 'Havre y Reforma' },
+      { id: 'hipodromo', name: 'Hipódromo', etaMin: 26, x: 22, y: 34, ref: 'Ámsterdam y Tamaulipas' },
+      { id: 'escandon', name: 'Escandón', etaMin: 32, x: 18, y: 80, ref: 'Av. Revolución y Patriotismo' },
+      { id: 'del-valle', name: 'Del Valle', etaMin: 35, x: 74, y: 82, ref: 'Insurgentes Sur y Xola' },
+    ];
+
+    const STATUS_META = {
+      recibido:   { label: 'Pedido recibido', short: 'Recibido', step: 0, colorVar: '--link',    desc: 'Tu pedido llegó a cocina y pronto comenzaremos a prepararlo.' },
+      preparando: { label: 'En cocina',       short: 'En cocina', step: 1, colorVar: '--warning', desc: 'Nuestro equipo está preparando tus platillos al momento.' },
+      listo:      { label: 'Listo para recoger', short: 'Listo', step: 2, colorVar: '--warning', desc: 'Empacado y sellado, esperando que el repartidor lo recoja.' },
+      en_camino:  { label: 'En camino',       short: 'En camino', step: 3, colorVar: '--primary', desc: 'El repartidor ya salió hacia tu domicilio.' },
+      entregado:  { label: 'Entregado',       short: 'Entregado', step: 4, colorVar: '--success', desc: 'Pedido entregado con comprobante verificado.' },
+    };
+
+    const STATUS_ORDER = ['recibido', 'preparando', 'listo', 'en_camino', 'entregado'];
+
+    // Ilustraciones SVG limpias y apetitosas (100% autocontenidas, cero URLs externas)
+    function foodSVG(kind) {
+      const wrap = (bg1, bg2, inner) => `
+        <svg viewBox="0 0 220 132" class="w-full h-full block" role="img" aria-hidden="true">
+          <defs>
+            <linearGradient id="g-${kind}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${bg1}"/>
+              <stop offset="100%" stop-color="${bg2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="132" fill="url(#g-${kind})"/>
+          <circle cx="195" cy="18" r="46" fill="white" fill-opacity="0.08"/>
+          <circle cx="24" cy="118" r="38" fill="black" fill-opacity="0.08"/>
+          ${inner}
+        </svg>`;
+
+      switch (kind) {
+        case 'pastor':
+          return wrap('#fff1e6', '#ffd6ba', `
+            <ellipse cx="110" cy="95" rx="68" ry="18" fill="#1e293b" fill-opacity="0.14"/>
+            <ellipse cx="110" cy="90" rx="66" ry="17" fill="#fefefe"/>
+            <g transform="translate(56,42)">
+              <path d="M4,46 Q32,4 58,46 Z" fill="#f4b961" stroke="#b97729" stroke-width="1.5"/>
+              <path d="M12,44 Q32,16 50,44" fill="#d9480f"/>
+              <circle cx="22" cy="30" r="3.5" fill="#fbbf24"/>
+              <circle cx="38" cy="28" r="3" fill="#22c55e"/>
+              <circle cx="30" cy="38" r="2.5" fill="#fef9c3"/>
+              <circle cx="42" cy="38" r="2.5" fill="#22c55e"/>
+            </g>
+            <g transform="translate(102,42)">
+              <path d="M4,46 Q32,4 58,46 Z" fill="#f6c576" stroke="#b97729" stroke-width="1.5"/>
+              <path d="M12,44 Q32,16 50,44" fill="#c2410c"/>
+              <circle cx="26" cy="31" r="3.5" fill="#facc15"/>
+              <circle cx="39" cy="34" r="3" fill="#16a34a"/>
+              <circle cx="20" cy="39" r="2.5" fill="#fef08a"/>
+              <circle cx="34" cy="24" r="2.2" fill="#f8fafc"/>
+            </g>
+            <circle cx="64" cy="88" r="8" fill="#4ade80"/>
+            <circle cx="64" cy="88" r="5" fill="#fef9c3"/>
+            <path d="M148 82 q12 -6 14 4 q-10 8 -14 -4z" fill="#dc2626"/>
+          `);
+        case 'suadero':
+          return wrap('#fef3c7', '#fde68a', `
+            <ellipse cx="110" cy="96" rx="70" ry="18" fill="#1e293b" fill-opacity="0.14"/>
+            <ellipse cx="110" cy="91" rx="68" ry="16" fill="#fffdf7"/>
+            <g transform="translate(52,44)">
+              <path d="M2,46 Q34,2 62,46 Z" fill="#eab308" stroke="#92400e" stroke-width="1.5"/>
+              <path d="M10,44 Q34,18 54,44" fill="#7c2d12"/>
+              <circle cx="24" cy="32" r="3" fill="#f8fafc"/>
+              <circle cx="36" cy="29" r="3" fill="#16a34a"/>
+              <circle cx="44" cy="37" r="2.5" fill="#f8fafc"/>
+            </g>
+            <g transform="translate(106,44)">
+              <path d="M2,46 Q34,2 62,46 Z" fill="#eab308" stroke="#92400e" stroke-width="1.5"/>
+              <path d="M10,44 Q34,18 54,44" fill="#6b2710"/>
+              <circle cx="26" cy="33" r="3" fill="#22c55e"/>
+              <circle cx="39" cy="27" r="2.6" fill="#fef9c3"/>
+              <circle cx="34" cy="39" r="3" fill="#16a34a"/>
+            </g>
+            <circle cx="110" cy="94" r="9" fill="#ef4444" fill-opacity="0.9"/>
+            <circle cx="110" cy="94" r="6" fill="#b91c1c"/>
+          `);
+        case 'gringa':
+          return wrap('#ffedd5', '#fed7aa', `
+            <ellipse cx="110" cy="97" rx="66" ry="16" fill="#000" fill-opacity="0.14"/>
+            <ellipse cx="110" cy="92" rx="64" ry="15" fill="#fff"/>
+            <path d="M56,82 Q110,18 164,82 Z" fill="#f5deb3" stroke="#b07d3f" stroke-width="2"/>
+            <path d="M62,79 Q110,30 158,79" fill="none" stroke="#d97706" stroke-width="3" stroke-dasharray="6 6"/>
+            <path d="M72,82 L82,91 L92,82 L104,93 L115,82 L126,90 L138,82" fill="#facc15" stroke="#eab308" stroke-width="1.5"/>
+            <circle cx="88" cy="70" r="4" fill="#c2410c"/>
+            <circle cx="114" cy="62" r="4.5" fill="#c2410c"/>
+            <circle cx="132" cy="71" r="3.5" fill="#16a34a"/>
+          `);
+        case 'burger':
+          return wrap('#fee2e2', '#fecaca', `
+            <ellipse cx="110" cy="100" rx="58" ry="14" fill="#000" fill-opacity="0.16"/>
+            <rect x="66" y="84" width="88" height="16" rx="8" fill="#d97706"/>
+            <rect x="60" y="69" width="100" height="17" rx="7" fill="#5c2410"/>
+            <path d="M62,70 L158,70 L146,81 L130,72 L110,83 L92,72 L76,80 Z" fill="#facc15"/>
+            <path d="M60,64 Q75,57 90,64 Q105,57 120,64 Q135,57 150,64 Q158,64 160,68 L60,68 Z" fill="#22c55e"/>
+            <rect x="65" y="55" width="90" height="8" rx="4" fill="#dc2626"/>
+            <path d="M62,56 C62,26 158,26 158,56 Z" fill="#ea8c2e"/>
+            <g fill="#fef3c7">
+              <ellipse cx="92" cy="39" rx="3" ry="1.8" transform="rotate(-15 92 39)"/>
+              <ellipse cx="112" cy="35" rx="3" ry="1.8"/>
+              <ellipse cx="132" cy="40" rx="3" ry="1.8" transform="rotate(15 132 40)"/>
+              <ellipse cx="101" cy="46" rx="2.8" ry="1.6"/>
+              <ellipse cx="123" cy="47" rx="2.8" ry="1.6"/>
+            </g>
+          `);
+        case 'bowl':
+          return wrap('#dcfce7', '#bbf7d0', `
+            <ellipse cx="110" cy="100" rx="54" ry="12" fill="#000" fill-opacity="0.14"/>
+            <path d="M56,56 A54,48 0 0 0 164,56 Z" fill="#1e293b"/>
+            <ellipse cx="110" cy="56" rx="54" ry="18" fill="#fefce8" stroke="#334155" stroke-width="2"/>
+            <circle cx="88" cy="52" r="14" fill="#4ade80"/>
+            <circle cx="84" cy="49" r="5" fill="#15803d"/>
+            <circle cx="118" cy="48" r="12" fill="#fb923c"/>
+            <circle cx="135" cy="57" r="11" fill="#facc15"/>
+            <circle cx="102" cy="63" r="10" fill="#a855f7" fill-opacity="0.75"/>
+            <circle cx="122" cy="61" r="4" fill="#166534"/>
+            <circle cx="108" cy="52" r="2.2" fill="#fef9c3"/>
+          `);
+        case 'pizza':
+          return wrap('#fef9c3', '#fde68a', `
+            <ellipse cx="110" cy="70" rx="52" ry="44" fill="#000" fill-opacity="0.14" transform="translate(0,6)"/>
+            <ellipse cx="110" cy="66" rx="52" ry="44" fill="#d97706"/>
+            <ellipse cx="110" cy="66" rx="44" ry="37" fill="#dc2626"/>
+            <ellipse cx="110" cy="66" rx="40" ry="33" fill="#fde047"/>
+            <g fill="#b91c1c">
+              <circle cx="94" cy="52" r="7"/>
+              <circle cx="126" cy="54" r="7"/>
+              <circle cx="110" cy="72" r="7.5"/>
+              <circle cx="90" cy="78" r="6"/>
+              <circle cx="132" cy="76" r="6.5"/>
+            </g>
+            <g fill="#16a34a">
+              <ellipse cx="110" cy="48" rx="6" ry="3" transform="rotate(-20 110 48)"/>
+              <ellipse cx="102" cy="64" rx="5" ry="2.5" transform="rotate(30 102 64)"/>
+              <ellipse cx="120" cy="84" rx="5" ry="2.5" transform="rotate(-15 120 84)"/>
+            </g>
+            <line x1="110" y1="22" x2="110" y2="110" stroke="#ca8a04" stroke-width="1" stroke-opacity="0.4"/>
+            <line x1="58" y1="66" x2="162" y2="66" stroke="#ca8a04" stroke-width="1" stroke-opacity="0.4"/>
+          `);
+        case 'horchata':
+          return wrap('#f1f5f9', '#e2e8f0', `
+            <ellipse cx="110" cy="108" rx="28" ry="8" fill="#000" fill-opacity="0.14"/>
+            <rect x="116" y="16" width="6" height="44" rx="3" transform="rotate(14 116 16)" fill="#ea580c"/>
+            <polygon points="82,36 138,36 130,106 90,106" fill="#fffbeb" stroke="#cbd5e1" stroke-width="2"/>
+            <polygon points="84,48 136,48 129,104 91,104" fill="#fef3c7"/>
+            <rect x="92" y="54" width="14" height="14" rx="3" fill="#fff" fill-opacity="0.7" transform="rotate(10 99 61)"/>
+            <rect x="110" y="64" width="14" height="14" rx="3" fill="#fff" fill-opacity="0.65" transform="rotate(-12 117 71)"/>
+            <rect x="97" y="42" width="26" height="4" rx="2" fill="#92400e"/>
+          `);
+        case 'jamaica':
+          return wrap('#fce7f3', '#fbcfe8', `
+            <ellipse cx="110" cy="108" rx="28" ry="8" fill="#000" fill-opacity="0.14"/>
+            <rect x="118" y="16" width="6" height="44" rx="3" transform="rotate(16 118 16)" fill="#16a34a"/>
+            <polygon points="82,36 138,36 130,106 90,106" fill="#fff1f2" stroke="#f9a8d4" stroke-width="2"/>
+            <polygon points="85,48 135,48 129,104 91,104" fill="#be123c"/>
+            <rect x="94" y="56" width="13" height="13" rx="3" fill="#fda4af" fill-opacity="0.5" transform="rotate(-10 100 62)"/>
+            <rect x="111" y="68" width="12" height="12" rx="3" fill="#fda4af" fill-opacity="0.45" transform="rotate(12 117 74)"/>
+            <circle cx="84" cy="40" r="10" fill="#4ade80"/>
+            <circle cx="84" cy="40" r="7" fill="#fef08a"/>
+          `);
+        case 'churros':
+          return wrap('#fef3c7', '#fed7aa', `
+            <ellipse cx="110" cy="100" rx="64" ry="13" fill="#000" fill-opacity="0.14"/>
+            <rect x="56" y="76" width="96" height="13" rx="6.5" transform="rotate(-8 104 82)" fill="#d97706"/>
+            <rect x="60" y="60" width="98" height="13" rx="6.5" transform="rotate(5 109 66)" fill="#b45309"/>
+            <rect x="58" y="45" width="92" height="13" rx="6.5" transform="rotate(-4 104 51)" fill="#f59e0b"/>
+            <circle cx="152" cy="82" r="20" fill="#451a03"/>
+            <ellipse cx="152" cy="76" rx="16" ry="6" fill="#78350f"/>
+            <g fill="#fff7ed" fill-opacity="0.85">
+              <circle cx="76" cy="49" r="1.4"/><circle cx="98" cy="51" r="1.5"/><circle cx="118" cy="48" r="1.4"/>
+              <circle cx="88" cy="66" r="1.4"/><circle cx="122" cy="68" r="1.5"/><circle cx="82" cy="83" r="1.4"/>
+            </g>
+          `);
+        default: // flan
+          return wrap('#ffedd5', '#fde68a', `
+            <ellipse cx="110" cy="100" rx="58" ry="14" fill="#000" fill-opacity="0.14"/>
+            <ellipse cx="110" cy="95" rx="56" ry="13" fill="#fff"/>
+            <polygon points="74,90 88,46 132,46 146,90" fill="#fbbf24"/>
+            <path d="M84,48 Q110,40 136,48 L138,57 Q122,62 114,54 Q102,65 92,54 Q84,60 80,56 Z" fill="#92400e"/>
+            <circle cx="110" cy="42" r="5" fill="#dc2626"/>
+            <path d="M110 38 q6 -6 10 -1" stroke="#16a34a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          `);
+      }
+    }
+
+    const MENU_ITEMS = [
+      {
+        id: 'tacos-pastor', name: 'Orden de Tacos al Pastor (5 pzas)', category: 'Tacos & Antojitos',
+        price: 125, prepMin: 12, art: 'pastor', tag: 'Más vendido',
+        desc: 'Carne marinada al trompo con piña asada, cilantro, cebolla y limones.',
+        extras: [
+          { name: 'Extra queso fundido', price: 25 },
+          { name: 'Guacamole artesanal (120g)', price: 38 },
+          { name: 'Tortillas hechas a mano', price: 15 },
+        ],
+        options: { label: 'Salsa preferida', choices: ['Verde cruda', 'Roja asada', 'Habanero', 'Sin salsa'] },
+      },
+      {
+        id: 'tacos-suadero', name: 'Orden de Tacos de Suadero (5 pzas)', category: 'Tacos & Antojitos',
+        price: 135, prepMin: 12, art: 'suadero', tag: 'Favorito',
+        desc: 'Suadero jugoso confitado al estilo CDMX en tortilla taquera caliente.',
+        extras: [
+          { name: 'Porción de cebollitas cambray', price: 22 },
+          { name: 'Guacamole artesanal (120g)', price: 38 },
+        ],
+        options: { label: 'Salsa preferida', choices: ['Roja taquera', 'Verde cruda', 'Ambas aparte', 'Sin salsa'] },
+      },
+      {
+        id: 'gringa-pastor', name: 'Gringa Especial al Carbón', category: 'Tacos & Antojitos',
+        price: 95, prepMin: 10, art: 'gringa', tag: '',
+        desc: 'Dos tortillas de harina grandes rellenas de pastor, queso Oaxaca y piña.',
+        extras: [
+          { name: 'Doble carne', price: 42 },
+          { name: 'Aguacate en láminas', price: 20 },
+        ],
+        options: { label: 'Cocción', choices: ['Bien doradita', 'Suave'] },
+      },
+      {
+        id: 'hamburguesa-brasa', name: 'Burger Brasa Urbana', category: 'Platos Fuertes',
+        price: 185, prepMin: 16, art: 'burger', tag: 'Chef',
+        desc: 'Carne angus 180g a la parrilla, queso cheddar añejo, cebolla caramelizada y papas gajo.',
+        extras: [
+          { name: 'Tocino ahumado', price: 28 },
+          { name: 'Doble carne', price: 65 },
+          { name: 'Aderezo chipotle extra', price: 15 },
+        ],
+        options: { label: 'Término de la carne', choices: ['Medio', 'Tres cuartos', 'Bien cocida'] },
+      },
+      {
+        id: 'bowl-verde', name: 'Bowl Asado & Aguacate', category: 'Platos Fuertes',
+        price: 168, prepMin: 14, art: 'bowl', tag: 'Ligero',
+        desc: 'Pollo marinado al limón, arroz integral, aguacate, elote tatemado, col morada y ajonjolí.',
+        extras: [
+          { name: 'Proteína extra', price: 45 },
+          { name: 'Tostadas horneadas', price: 18 },
+        ],
+        options: { label: 'Aderezo', choices: ['Cilantro-limón', 'Chipotle miel', 'Aparte'] },
+      },
+      {
+        id: 'pizza-artesanal', name: 'Pizza Margherita Pepperoni', category: 'Platos Fuertes',
+        price: 229, prepMin: 20, art: 'pizza', tag: 'Para compartir',
+        desc: 'Masa madre de 30cm horneada a la piedra, salsa San Marzano, mozzarella y albahaca.',
+        extras: [
+          { name: 'Orilla rellena de queso', price: 39 },
+          { name: 'Miel picante', price: 18 },
+        ],
+        options: { label: 'Corte', choices: ['8 rebanadas', 'Cuadrada para compartir'] },
+      },
+      {
+        id: 'agua-horchata', name: 'Agua de Horchata con Canela (500ml)', category: 'Bebidas',
+        price: 48, prepMin: 3, art: 'horchata', tag: 'Casera',
+        desc: 'Preparada diariamente con arroz natural, leche evaporada y toque de vainilla.',
+        extras: [{ name: 'Tamaño litro (1L)', price: 32 }],
+        options: { label: 'Hielo', choices: ['Normal', 'Poco hielo', 'Sin hielo'] },
+      },
+      {
+        id: 'agua-jamaica', name: 'Agua de Jamaica & Limón (500ml)', category: 'Bebidas',
+        price: 45, prepMin: 3, art: 'jamaica', tag: '',
+        desc: 'Infusión fría de flor de jamaica natural ligeramente endulzada con limón amarillo.',
+        extras: [{ name: 'Tamaño litro (1L)', price: 30 }],
+        options: { label: 'Endulzado', choices: ['Normal', 'Ligero', 'Sin azúcar'] },
+      },
+      {
+        id: 'churros-caja', name: 'Churros Recién Hechos (6 pzas)', category: 'Postres',
+        price: 82, prepMin: 8, art: 'churros', tag: 'Dulce',
+        desc: 'Espolvoreados con azúcar y canela, acompañados de chocolate oscuro espeso.',
+        extras: [
+          { name: 'Cajeta artesanal', price: 20 },
+          { name: 'Lechera extra', price: 16 },
+        ],
+        options: { label: 'Presentación', choices: ['Azúcar y canela', 'Solo azúcar'] },
+      },
+      {
+        id: 'flan-napolitano', name: 'Flan Napolitano de la Casa', category: 'Postres',
+        price: 78, prepMin: 4, art: 'flan', tag: '',
+        desc: 'Textura cremosa horneada a baño María con caramelo ámbar de piloncillo.',
+        extras: [{ name: 'Porción de fresas', price: 18 }],
+        options: { label: 'Cobertura', choices: ['Caramelo clásico', 'Extra caramelo'] },
+      },
+    ];
+
+    const CATEGORIES = ['Todos', 'Tacos & Antojitos', 'Platos Fuertes', 'Bebidas', 'Postres'];
+
+    // =========================================================================
+    // 3. ESTADO INICIAL CON PEDIDOS REALISTAS
+    // =========================================================================
+    function createInitialState() {
+      return {
+        activeView: 'pedidos',
+        activeCategory: 'Todos',
+        searchQuery: '',
+        cart: [],
+        coupon: '',
+        tipPct: 10,
+        selectedDriverId: 'drv-1',
+        driverFilter: 'activos',
+        selectedDriverOrderId: 'CG-4821',
+        selectedTrackCode: 'CG-4821',
+        trackSearchInput: '',
+        currentUserId: null,
+        users: [
+          {
+            id: 'usr-demo-1',
+            name: 'Valeria Mendoza',
+            email: 'valeria@ejemplo.mx',
+            phone: '55 4821 9012',
+            role: 'cliente',
+            provider: 'manual',
+            demoSecret: 'demo_Demo1234',
+            zoneId: 'roma-norte',
+            street: 'Calle Colima 214, Depto 4B',
+            ref: 'Entre Orizaba y Córdoba, portón negro',
+            createdAt: minutesAgoISO(1440),
+          }
+        ],
+        drivers: [
+          { id: 'drv-1', name: 'Mateo Ramírez', vehicle: 'Moto Honda Cargo', plate: '48K-MX', rating: 4.9, online: true, deliveriesToday: 9, pos: { x: 58, y: 41 } },
+          { id: 'drv-2', name: 'Sofía Torres', vehicle: 'Bici eléctrica', plate: 'E-204', rating: 4.95, online: true, deliveriesToday: 6, pos: { x: 48, y: 48 } },
+          { id: 'drv-3', name: 'Diego Herrera', vehicle: 'Moto Italika FT150', plate: '92J-CD', rating: 4.82, online: true, deliveriesToday: 7, pos: { x: 34, y: 52 } },
+        ],
+        orders: [
+          {
+            code: 'CG-4821',
+            pin: '7394',
+            status: 'en_camino',
+            driverId: 'drv-1',
+            userId: 'usr-demo-1',
+            createdAt: minutesAgoISO(24),
+            etaMin: 8,
+            progress: 0.52, // 0..1 del trayecto restaurante -> cliente
+            customer: { name: 'Valeria Mendoza', phone: '55 4821 9012', email: 'valeria@ejemplo.mx' },
+            address: {
+              street: 'Calle Colima 214, Depto 4B',
+              zoneId: 'roma-norte',
+              zoneName: 'Roma Norte',
+              ref: 'Entre Orizaba y Córdoba, portón negro',
+              x: 68, y: 31,
+            },
+            payment: { method: 'efectivo', payWith: 500, paid: false },
+            items: [
+              { name: 'Orden de Tacos al Pastor (5 pzas)', qty: 2, unitPrice: 150, total: 300, option: 'Verde cruda', extras: ['Extra queso fundido'], note: 'Sin piña en una orden' },
+              { name: 'Agua de Horchata con Canela (500ml)', qty: 2, unitPrice: 48, total: 96, option: 'Poco hielo', extras: [], note: '' },
+            ],
+            subtotal: 396, deliveryFee: 0, discount: 0, tip: 40, total: 436,
+            timeline: {
+              recibido: minutesAgoISO(24),
+              preparando: minutesAgoISO(21),
+              listo: minutesAgoISO(10),
+              en_camino: minutesAgoISO(7),
+              entregado: null,
+            },
+            proof: null,
+            rating: null,
+          },
+          {
+            code: 'CG-4822',
+            pin: '2846',
+            status: 'listo',
+            driverId: 'drv-2',
+            createdAt: minutesAgoISO(16),
+            etaMin: 21,
+            progress: 0,
+            customer: { name: 'Carlos Navarro', phone: '55 3190 4421' },
+            address: {
+              street: 'Av. Tamaulipas 89, Piso 2',
+              zoneId: 'condesa',
+              zoneName: 'Condesa',
+              ref: 'Frente al Parque México, timbre 202',
+              x: 26, y: 58,
+            },
+            payment: { method: 'tarjeta_online', payWith: 0, paid: true },
+            items: [
+              { name: 'Burger Brasa Urbana', qty: 1, unitPrice: 213, total: 213, option: 'Tres cuartos', extras: ['Tocino ahumado'], note: '' },
+              { name: 'Churros Recién Hechos (6 pzas)', qty: 1, unitPrice: 82, total: 82, option: 'Azúcar y canela', extras: [], note: 'Bien calientitos' },
+            ],
+            subtotal: 295, deliveryFee: 35, discount: 0, tip: 30, total: 360,
+            timeline: {
+              recibido: minutesAgoISO(16),
+              preparando: minutesAgoISO(13),
+              listo: minutesAgoISO(3),
+              en_camino: null,
+              entregado: null,
+            },
+            proof: null,
+            rating: null,
+          },
+          {
+            code: 'CG-4815',
+            pin: '5109',
+            status: 'preparando',
+            driverId: null,
+            createdAt: minutesAgoISO(7),
+            etaMin: 29,
+            progress: 0,
+            customer: { name: 'Fernanda Ríos', phone: '55 6208 1184' },
+            address: {
+              street: 'Medellín 168, Int 3',
+              zoneId: 'roma-sur',
+              zoneName: 'Roma Sur',
+              ref: 'Esquina con Baja California, edificio beige',
+              x: 56, y: 74,
+            },
+            payment: { method: 'transferencia', payWith: 0, paid: true },
+            items: [
+              { name: 'Pizza Margherita Pepperoni', qty: 1, unitPrice: 268, total: 268, option: '8 rebanadas', extras: ['Orilla rellena de queso'], note: '' },
+              { name: 'Agua de Jamaica & Limón (500ml)', qty: 2, unitPrice: 45, total: 90, option: 'Ligero', extras: [], note: '' },
+            ],
+            subtotal: 358, deliveryFee: 0, discount: 0, tip: 36, total: 394,
+            timeline: {
+              recibido: minutesAgoISO(7),
+              preparando: minutesAgoISO(4),
+              listo: null,
+              en_camino: null,
+              entregado: null,
+            },
+            proof: null,
+            rating: null,
+          },
+          {
+            code: 'CG-4798',
+            pin: '9042',
+            status: 'entregado',
+            driverId: 'drv-1',
+            createdAt: minutesAgoISO(68),
+            etaMin: 0,
+            progress: 1,
+            customer: { name: 'Luis Ortega', phone: '55 7712 0394' },
+            address: {
+              street: 'Calle Havre 54, Oficina 301',
+              zoneId: 'juarez',
+              zoneName: 'Juárez',
+              ref: 'Dejar en recepción con vigilancia',
+              x: 76, y: 20,
+            },
+            payment: { method: 'tarjeta_entrega', payWith: 0, paid: true },
+            items: [
+              { name: 'Bowl Asado & Aguacate', qty: 1, unitPrice: 168, total: 168, option: 'Cilantro-limón', extras: [], note: '' },
+              { name: 'Flan Napolitano de la Casa', qty: 1, unitPrice: 78, total: 78, option: 'Caramelo clásico', extras: [], note: '' },
+            ],
+            subtotal: 246, deliveryFee: 35, discount: 0, tip: 25, total: 306,
+            timeline: {
+              recibido: minutesAgoISO(68),
+              preparando: minutesAgoISO(65),
+              listo: minutesAgoISO(51),
+              en_camino: minutesAgoISO(48),
+              entregado: minutesAgoISO(31),
+            },
+            proof: {
+              method: 'pin',
+              verifiedAt: minutesAgoISO(31),
+              note: 'Recibido en recepción, confirmado por cliente.',
+              signatureData: null,
+            },
+            rating: { stars: 5, comment: 'Llegó caliente y rápido.' },
+          },
+        ],
+      };
+    }
+
+    let state = safeLoad() || createInitialState();
+    // Migración segura para estados guardados antes de añadir cuentas de usuario
+    if (!Array.isArray(state.users) || state.users.length === 0) {
+      state.users = createInitialState().users;
+    }
+    if (typeof state.currentUserId === 'undefined') state.currentUserId = null;
+    let pendingCheckoutAfterAuth = false;
+    let autoSimTimer = null;
+
+    function getCurrentUser() {
+      return state.currentUserId ? (state.users.find(u => u.id === state.currentUserId) || null) : null;
+    }
+
+    function persist() {
+      safeSave(state);
+    }
+
+    function getOrder(code) {
+      return state.orders.find(o => o.code === code) || null;
+    }
+
+    function getDriver(id) {
+      return state.drivers.find(d => d.id === id) || null;
+    }
+
+    function getPaymentLabel(method) {
+      switch (method) {
+        case 'efectivo': return 'Efectivo contra entrega';
+        case 'tarjeta_entrega': return 'Tarjeta al recibir (terminal)';
+        case 'tarjeta_online': return 'Tarjeta en línea';
+        case 'transferencia': return 'Transferencia SPEI';
+        default: return method;
+      }
+    }
+
+    function calcCartTotals() {
+      const subtotal = state.cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+      const deliveryFee = subtotal === 0 ? 0 : (subtotal >= 350 ? 0 : 35);
+      const discount = (state.coupon.trim().toUpperCase() === 'BIENVENIDA' && subtotal >= 150) ? 40 : 0;
+      const tip = Math.round((subtotal * (state.tipPct || 0)) / 100);
+      const total = Math.max(0, subtotal + deliveryFee - discount + tip);
+      return { subtotal, deliveryFee, discount, tip, total };
+    }
+
+    // =========================================================================
+    // 4. TOASTS Y NAVEGACIÓN
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colorStyle = type === 'success'
+        ? 'border-[var(--success)] text-[var(--foreground)]'
+        : type === 'error'
+        ? 'border-[var(--error)] text-[var(--foreground)]'
+        : 'border-[var(--border)] text-[var(--foreground)]';
+      el.className = `toast-enter pointer-events-auto rounded-xl bg-[var(--card)] border ${colorStyle} px-4 py-2.5 shadow-lg text-sm flex items-center gap-2`;
+      const dotColor = type === 'success' ? 'var(--success)' : type === 'error' ? 'var(--error)' : 'var(--primary)';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:${dotColor}"></span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 200ms';
+        setTimeout(() => el.remove(), 220);
+      }, 3000);
+    }
+
+    function setView(view) {
+      state.activeView = view;
+      persist();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavUI() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === state.activeView;
+        btn.classList.toggle('bg-[var(--card)]', active);
+        btn.classList.toggle('md:shadow-sm', active);
+        btn.classList.toggle('text-[var(--foreground)]', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+        btn.classList.toggle('bg-[var(--secondary)]', active && window.innerWidth < 768);
+      });
+
+      const activeDeliveries = state.orders.filter(o => o.status === 'listo' || o.status === 'en_camino').length;
+      const kitchenPending = state.orders.filter(o => o.status === 'recibido' || o.status === 'preparando').length;
+      document.getElementById('kitchen-count-badge').textContent = kitchenPending;
+
+      ['nav-driver-badge', 'nav-driver-badge-mob'].forEach(id => {
+        const badge = document.getElementById(id);
+        if (!badge) return;
+        if (activeDeliveries > 0) {
+          badge.classList.remove('hidden');
+          badge.textContent = activeDeliveries;
+          badge.style.background = 'var(--primary)';
+          badge.style.color = 'var(--primary-foreground)';
+        } else {
+          badge.classList.add('hidden');
+        }
+      });
+
+      const cartQty = state.cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById('header-cart-count').textContent = cartQty;
+
+      const mobBar = document.getElementById('mobile-cart-bar');
+      if (state.activeView === 'pedidos' && cartQty > 0) {
+        const totals = calcCartTotals();
+        mobBar.classList.remove('hidden');
+        document.getElementById('mob-bar-count').textContent = cartQty;
+        document.getElementById('mob-bar-total').textContent = formatMXN(totals.total);
+      } else {
+        mobBar.classList.add('hidden');
+      }
+
+      document.getElementById('view-pedidos').classList.toggle('hidden', state.activeView !== 'pedidos');
+      document.getElementById('view-repartidor').classList.toggle('hidden', state.activeView !== 'repartidor');
+      document.getElementById('view-seguimiento').classList.toggle('hidden', state.activeView !== 'seguimiento');
+      if (typeof updateAuthHeaderUI === 'function') updateAuthHeaderUI();
+    }
+
+    function renderAll() {
+      updateNavUI();
+      if (state.activeView === 'pedidos') renderPedidosView();
+      if (state.activeView === 'repartidor') renderRepartidorView();
+      if (state.activeView === 'seguimiento') renderSeguimientoView();
+      // Si el drawer móvil está abierto, actualizarlo
+      if (!document.getElementById('mobile-cart-drawer').classList.contains('hidden')) {
+        document.getElementById('mobile-cart-body').innerHTML = renderCartInnerHTML();
+      }
+    }
+
+    // =========================================================================
+    // 5. VISTA 1: TOMA DE PEDIDOS + CARRITO + CHECKOUT
+    // =========================================================================
+    function renderPedidosView() {
+      const el = document.getElementById('view-pedidos');
+      const query = state.searchQuery.trim().toLowerCase();
+      const filtered = MENU_ITEMS.filter(item => {
+        const matchCat = state.activeCategory === 'Todos' || item.category === state.activeCategory;
+        const matchQ = !query || item.name.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query) || item.category.toLowerCase().includes(query);
+        return matchCat && matchQ;
+      });
+
+      const activeOrdersCount = state.orders.filter(o => o.status !== 'entregado').length;
+
+      el.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Columna izquierda: Catálogo -->
+          <div class="lg:col-span-8 space-y-5 min-w-0">
+            <!-- Banner compacto del restaurante -->
+            <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)]" style="color:var(--success)">
+                    <span class="w-1.5 h-1.5 rounded-full" style="background:var(--success)"></span>
+                    Abierto ahora
+                  </span>
+                  <span class="text-xs text-[var(--muted-foreground)]">Envío gratis desde $350 · 20–35 min</span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Toma de pedidos a domicilio</h1>
+                <p class="text-sm text-[var(--muted-foreground)]">Elige platillos, personaliza notas para cocina y genera un código de seguimiento en vivo.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="setView('seguimiento')" class="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap">
+                  ${activeOrdersCount} pedido${activeOrdersCount === 1 ? '' : 's'} en curso →
+                </button>
+              </div>
+            </div>
+
+            <!-- Buscador + categorías -->
+            <div class="space-y-3">
+              <div class="relative">
+                <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input
+                  id="menu-search"
+                  type="search"
+                  value="${escapeHtml(state.searchQuery)}"
+                  oninput="onMenuSearch(this.value)"
+                  placeholder="Buscar tacos, burger, pizza, aguas frescas..."
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40"
+                />
+              </div>
+
+              <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                ${CATEGORIES.map(cat => {
+                  const active = cat === state.activeCategory;
+                  return `<button onclick="setCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 border transition-colors ${
+                    active
+                      ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent'
+                      : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+                  }">${cat}</button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Grid de platillos -->
+            ${filtered.length === 0 ? `
+              <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-10 text-center space-y-2">
+                <p class="font-semibold">No encontramos platillos con "${escapeHtml(state.searchQuery)}"</p>
+                <button onclick="state.searchQuery=''; state.activeCategory='Todos'; renderPedidosView();" class="text-sm font-medium underline" style="color:var(--link)">Mostrar todo el menú</button>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                ${filtered.map(item => `
+                  <article class="group rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden flex flex-col hover:border-[var(--primary)]/50 transition-all">
+                    <button onclick="openCustomizeModal('${item.id}')" class="relative h-32 sm:h-36 w-full overflow-hidden text-left focus:outline-none">
+                      ${foodSVG(item.art)}
+                      ${item.tag ? `<span class="absolute top-2.5 left-2.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-black/65 text-white backdrop-blur-sm">${escapeHtml(item.tag)}</span>` : ''}
+                      <span class="absolute bottom-2 right-2.5 text-xs font-medium px-2 py-0.5 rounded-md bg-black/60 text-white tabular-nums">${item.prepMin} min</span>
+                    </button>
+                    <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                      <div class="space-y-1">
+                        <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(item.category)}</div>
+                        <h3 class="font-semibold text-sm sm:text-base leading-snug">${escapeHtml(item.name)}</h3>
+                        <p class="text-xs text-[var(--muted-foreground)] line-clamp-2">${escapeHtml(item.desc)}</p>
+                      </div>
+                      <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]/70">
+                        <span class="text-base font-bold tabular-nums">${formatMXN(item.price)}</span>
+                        <div class="flex items-center gap-1.5">
+                          <button onclick="openCustomizeModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] text-xs font-medium transition-colors">
+                            Opciones
+                          </button>
+                          <button onclick="quickAdd('${item.id}')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-semibold transition-opacity">
+                            + Agregar
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Columna derecha: Carrito fijo (desktop) -->
+          <aside class="hidden lg:block lg:col-span-4 sticky top-20">
+            <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden shadow-sm">
+              <div class="px-4 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+                <h2 class="font-semibold text-base">Tu pedido</h2>
+                <span class="text-xs text-[var(--muted-foreground)] tabular-nums">${state.cart.reduce((s, i) => s + i.qty, 0)} artículo(s)</span>
+              </div>
+              <div class="p-4">
+                ${renderCartInnerHTML()}
+              </div>
+            </div>
+          </aside>
+        </div>
+      `;
+    }
+
+    function renderCartInnerHTML() {
+      if (state.cart.length === 0) {
+        return `
+          <div class="py-10 text-center space-y-2.5">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-[var(--content)] border border-[var(--border)] flex items-center justify-center text-[var(--muted-foreground)]">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </div>
+            <p class="font-medium text-sm">Tu carrito está vacío</p>
+            <p class="text-xs text-[var(--muted-foreground)] max-w-[220px] mx-auto">Agrega platillos del menú para tomar el pedido y enviarlo a domicilio.</p>
+          </div>
+        `;
+      }
+
+      const totals = calcCartTotals();
+      const missingForFree = Math.max(0, 350 - totals.subtotal);
+
+      return `
+        <div class="space-y-4">
+          ${missingForFree > 0 ? `
+            <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-2.5 space-y-1.5">
+              <p class="text-xs text-[var(--muted-foreground)]">Te faltan <strong class="text-[var(--foreground)] tabular-nums">${formatMXN(missingForFree)}</strong> para <strong>envío gratis</strong></p>
+              <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+                <div class="h-full rounded-full transition-all" style="width:${Math.min(100, (totals.subtotal / 350) * 100)}%; background:var(--primary)"></div>
+              </div>
+            </div>
+          ` : `
+            <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] px-3 py-2 text-xs font-medium flex items-center gap-2" style="color:var(--success)">
+              <span>✓</span><span>¡Envío gratis desbloqueado en este pedido!</span>
+            </div>
+          `}
+
+          <div class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
+            ${state.cart.map((item, idx) => `
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)]/50 p-3 flex items-start justify-between gap-3">
+                <div class="min-w-0 flex-1 space-y-0.5">
+                  <p class="text-sm font-medium leading-snug">${escapeHtml(item.name)}</p>
+                  <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(item.option)}${item.extras.length ? ' · ' + escapeHtml(item.extras.join(', ')) : ''}</p>
+                  ${item.note ? `<p class="text-xs italic text-[var(--muted-foreground)]">"${escapeHtml(item.note)}"</p>` : ''}
+                  <p class="text-xs font-semibold tabular-nums pt-1">${formatMXN(item.unitPrice * item.qty)}</p>
+                </div>
+                <div class="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5 shrink-0">
+                  <button onclick="updateCartQty(${idx}, -1)" class="w-6 h-6 rounded flex items-center justify-center hover:bg-[var(--content)] text-sm font-bold" aria-label="Disminuir">−</button>
+                  <span class="w-5 text-center text-xs font-semibold tabular-nums">${item.qty}</span>
+                  <button onclick="updateCartQty(${idx}, 1)" class="w-6 h-6 rounded flex items-center justify-center hover:bg-[var(--content)] text-sm font-bold" aria-label="Aumentar">+</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Cupón -->
+          <div class="flex gap-2">
+            <input
+              type="text"
+              value="${escapeHtml(state.coupon)}"
+              onchange="applyCoupon(this.value)"
+              placeholder="Cupón (prueba: BIENVENIDA)"
+              class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)] uppercase focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40"
+            />
+            <button onclick="applyCoupon(this.previousElementSibling.value)" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] text-xs font-medium shrink-0">Aplicar</button>
+          </div>
+
+          <!-- Propina -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+              <span>Propina para el repartidor</span>
+              <span class="tabular-nums font-medium text-[var(--foreground)]">${formatMXN(totals.tip)}</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${[0, 10, 15, 20].map(pct => `
+                <button onclick="setTip(${pct})" class="py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                  state.tipPct === pct
+                    ? 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--primary)]'
+                    : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]'
+                }">${pct}%</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Desglose -->
+          <div class="border-t border-[var(--border)] pt-3 space-y-1.5 text-sm">
+            <div class="flex justify-between text-xs text-[var(--muted-foreground)]"><span>Subtotal</span><span class="tabular-nums">${formatMXN(totals.subtotal)}</span></div>
+            <div class="flex justify-between text-xs text-[var(--muted-foreground)]"><span>Costo de envío</span><span class="tabular-nums">${totals.deliveryFee === 0 ? 'Gratis' : formatMXN(totals.deliveryFee)}</span></div>
+            ${totals.discount > 0 ? `<div class="flex justify-between text-xs" style="color:var(--success)"><span>Cupón BIENVENIDA</span><span class="tabular-nums">−${formatMXN(totals.discount)}</span></div>` : ''}
+            <div class="flex justify-between text-xs text-[var(--muted-foreground)]"><span>Propina (${state.tipPct}%)</span><span class="tabular-nums">${formatMXN(totals.tip)}</span></div>
+            <div class="flex justify-between font-bold text-base pt-1.5 border-t border-[var(--border)]"><span>Total</span><span class="tabular-nums">${formatMXN(totals.total)}</span></div>
+          </div>
+
+          <button onclick="openCheckoutModal()" class="w-full py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-sm hover:opacity-95 transition-opacity shadow-sm">
+            Continuar a datos de entrega →
+          </button>
+        </div>
+      `;
+    }
+
+    function onMenuSearch(val) {
+      state.searchQuery = val;
+      const caret = document.getElementById('menu-search')?.selectionStart || val.length;
+      renderPedidosView();
+      const input = document.getElementById('menu-search');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(caret, caret);
+      }
+    }
+
+    function setCategory(cat) {
+      state.activeCategory = cat;
+      renderPedidosView();
+    }
+
+    function quickAdd(itemId) {
+      const item = MENU_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+      const defaultOpt = item.options.choices[0];
+      addCartEntry({
+        menuId: item.id, name: item.name, qty: 1,
+        unitPrice: item.price, option: defaultOpt, extras: [], note: ''
+      });
+      showToast(`${item.name} agregado`, 'success');
+    }
+
+    function addCartEntry(entry) {
+      const key = `${entry.menuId}|${entry.option}|${entry.extras.sort().join(',')}|${entry.note}`;
+      const existing = state.cart.find(c => `${c.menuId}|${c.option}|${c.extras.sort().join(',')}|${c.note}` === key);
+      if (existing) {
+        existing.qty += entry.qty;
+      } else {
+        state.cart.push(entry);
+      }
+      persist();
+      renderAll();
+    }
+
+    function updateCartQty(idx, delta) {
+      if (!state.cart[idx]) return;
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+      persist();
+      renderAll();
+    }
+
+    function applyCoupon(code) {
+      state.coupon = code.trim().toUpperCase();
+      persist();
+      if (state.coupon === 'BIENVENIDA') {
+        const sub = state.cart.reduce((a, i) => a + i.unitPrice * i.qty, 0);
+        if (sub >= 150) showToast('Cupón BIENVENIDA aplicado (−$40)', 'success');
+        else showToast('El cupón aplica en pedidos desde $150', 'error');
+      } else if (state.coupon) {
+        showToast('Cupón no válido. Prueba: BIENVENIDA', 'error');
+      }
+      renderAll();
+    }
+
+    function setTip(pct) {
+      state.tipPct = pct;
+      persist();
+      renderAll();
+    }
+
+    function toggleMobileCart(show) {
+      const drawer = document.getElementById('mobile-cart-drawer');
+      if (show) {
+        document.getElementById('mobile-cart-body').innerHTML = renderCartInnerHTML();
+        drawer.classList.remove('hidden');
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
+
+    // Modal de personalización de platillo
+    function openCustomizeModal(itemId) {
+      const item = MENU_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+
+      openModal({
+        title: item.name,
+        body: `
+          <div class="space-y-4">
+            <div class="h-36 rounded-xl overflow-hidden border border-[var(--border)]">${foodSVG(item.art)}</div>
+            <p class="text-sm text-[var(--muted-foreground)]">${escapeHtml(item.desc)}</p>
+
+            <div class="space-y-2">
+              <label class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">${escapeHtml(item.options.label)}</label>
+              <div class="grid grid-cols-2 gap-2">
+                ${item.options.choices.map((ch, i) => `
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] cursor-pointer text-xs sm:text-sm">
+                    <input type="radio" name="cust-opt" value="${escapeHtml(ch)}" ${i === 0 ? 'checked' : ''} class="accent-[var(--primary)]" />
+                    <span>${escapeHtml(ch)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+
+            ${item.extras.length ? `
+              <div class="space-y-2">
+                <label class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Extras opcionales</label>
+                <div class="space-y-1.5">
+                  ${item.extras.map((ex, i) => `
+                    <label class="flex items-center justify-between p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] cursor-pointer text-sm">
+                      <span class="flex items-center gap-2">
+                        <input type="checkbox" class="cust-extra accent-[var(--primary)]" data-name="${escapeHtml(ex.name)}" data-price="${ex.price}" onchange="updateCustTotal(${item.price})" />
+                        <span class="text-xs sm:text-sm">${escapeHtml(ex.name)}</span>
+                      </span>
+                      <span class="text-xs font-semibold tabular-nums">+${formatMXN(ex.price)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="space-y-1.5">
+              <label for="cust-note" class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Notas para cocina</label>
+              <textarea id="cust-note" rows="2" placeholder="Ej. Sin cebolla, bien cocido, salsa aparte..." class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40"></textarea>
+            </div>
+          </div>
+        `,
+        footer: `
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] p-1">
+              <button onclick="stepCustQty(-1, ${item.price})" class="w-8 h-8 rounded-lg hover:bg-[var(--content)] font-bold">−</button>
+              <span id="cust-qty" class="w-6 text-center text-sm font-semibold tabular-nums">1</span>
+              <button onclick="stepCustQty(1, ${item.price})" class="w-8 h-8 rounded-lg hover:bg-[var(--content)] font-bold">+</button>
+            </div>
+            <button onclick="confirmCustomize('${item.id}')" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-sm flex items-center justify-between">
+              <span>Agregar al pedido</span>
+              <span id="cust-total" class="tabular-nums">${formatMXN(item.price)}</span>
+            </button>
+          </div>
+        `
+      });
+    }
+
+    function stepCustQty(delta, basePrice) {
+      const el = document.getElementById('cust-qty');
+      if (!el) return;
+      const next = Math.max(1, Math.min(20, parseInt(el.textContent, 10) + delta));
+      el.textContent = next;
+      updateCustTotal(basePrice);
+    }
+
+    function updateCustTotal(basePrice) {
+      const qty = parseInt(document.getElementById('cust-qty')?.textContent || '1', 10);
+      let extrasSum = 0;
+      document.querySelectorAll('.cust-extra:checked').forEach(cb => extrasSum += Number(cb.dataset.price || 0));
+      const totalEl = document.getElementById('cust-total');
+      if (totalEl) totalEl.textContent = formatMXN((basePrice + extrasSum) * qty);
+    }
+
+    function confirmCustomize(itemId) {
+      const item = MENU_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+      const option = document.querySelector('input[name="cust-opt"]:checked')?.value || item.options.choices[0];
+      const extras = [];
+      let extrasSum = 0;
+      document.querySelectorAll('.cust-extra:checked').forEach(cb => {
+        extras.push(cb.dataset.name);
+        extrasSum += Number(cb.dataset.price || 0);
+      });
+      const note = (document.getElementById('cust-note')?.value || '').trim();
+      const qty = parseInt(document.getElementById('cust-qty')?.textContent || '1', 10);
+      addCartEntry({
+        menuId: item.id, name: item.name, qty,
+        unitPrice: item.price + extrasSum, option, extras, note
+      });
+      closeModal();
+      showToast(`${qty}× ${item.name} agregado`, 'success');
+    }
+
+    // Modal de Checkout (Dirección, Pago, Confirmación)
+    function openCheckoutModal() {
+      toggleMobileCart(false);
+      if (state.cart.length === 0) return;
+      const totals = calcCartTotals();
+      const suggestedCash = Math.ceil(totals.total / 100) * 100;
+      const user = getCurrentUser();
+
+      openModal({
+        title: 'Confirmar datos de entrega',
+        body: `
+          <form id="checkout-form" class="space-y-4" onsubmit="submitOrder(event)">
+            ${user ? `
+              <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                <span>Pedido con la cuenta <strong>${escapeHtml(user.name)}</strong> (${escapeHtml(user.email)})</span>
+                <span class="font-medium shrink-0" style="color:var(--success)">✓ Activa</span>
+              </div>
+            ` : `
+              <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-[var(--muted-foreground)]">¿Quieres guardar tu dirección y ver tu historial de pedidos?</span>
+                <button type="button" onclick="openAuthModal('register', true)" class="font-semibold underline shrink-0" style="color:var(--link)">Google / Facebook / Manual</button>
+              </div>
+            `}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label class="text-xs font-medium text-[var(--muted-foreground)]" for="chk-name">Nombre del cliente *</label>
+                <input id="chk-name" required type="text" value="${escapeHtml(user?.name || '')}" placeholder="Ej. Ana López" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-xs font-medium text-[var(--muted-foreground)]" for="chk-phone">Teléfono / WhatsApp *</label>
+                <input id="chk-phone" required type="tel" value="${escapeHtml(user?.phone && user.phone !== '55 0000 0000' ? user.phone : '')}" placeholder="55 1234 5678" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-[var(--muted-foreground)]" for="chk-zone">Colonia / Zona de entrega *</label>
+              <select id="chk-zone" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40">
+                ${DELIVERY_ZONES.map(z => `<option value="${z.id}" ${z.id === user?.zoneId ? 'selected' : ''}>${z.name} — aprox. ${z.etaMin} min</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-[var(--muted-foreground)]" for="chk-street">Calle, número exterior e interior *</label>
+              <input id="chk-street" required type="text" value="${escapeHtml(user?.street || '')}" placeholder="Ej. Orizaba 104, Depto 2" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+            </div>
+
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-[var(--muted-foreground)]" for="chk-ref">Entre calles / referencias para el repartidor</label>
+              <input id="chk-ref" type="text" value="${escapeHtml(user?.ref || '')}" placeholder="Ej. Entre Colima y Durango, zaguán blanco" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+            </div>
+
+            ${user ? `
+              <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer">
+                <input id="chk-save-profile" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>Guardar estos datos como mi dirección predeterminada</span>
+              </label>
+            ` : ''}
+
+            <div class="space-y-2 pt-1">
+              <label class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Método de pago</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${[
+                  { id: 'efectivo', label: 'Efectivo al recibir' },
+                  { id: 'tarjeta_entrega', label: 'Tarjeta al recibir' },
+                  { id: 'tarjeta_online', label: 'Tarjeta en línea' },
+                  { id: 'transferencia', label: 'Transferencia SPEI' },
+                ].map((m, idx) => `
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] cursor-pointer text-xs sm:text-sm">
+                    <input type="radio" name="chk-pay" value="${m.id}" ${idx === 0 ? 'checked' : ''} onchange="onPayMethodChange(this.value, ${totals.total})" class="accent-[var(--primary)]" />
+                    <span>${m.label}</span>
+                  </label>
+                `).join('')}
+              </div>
+
+              <div id="cash-change-box" class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 flex items-center justify-between gap-3">
+                <div class="space-y-0.5">
+                  <label for="chk-paywith" class="text-xs font-medium block">¿Con cuánto pagarás? (para cambio)</label>
+                  <span id="cash-change-hint" class="text-xs text-[var(--muted-foreground)] tabular-nums">Cambio estimado: ${formatMXN(Math.max(0, suggestedCash - totals.total))}</span>
+                </div>
+                <input id="chk-paywith" type="number" min="${totals.total}" value="${suggestedCash}" oninput="updateCashChange(${totals.total})" class="w-24 px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-sm font-semibold tabular-nums text-right" />
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 flex items-center justify-between text-sm">
+              <span class="text-[var(--muted-foreground)]">Total a confirmar (${state.cart.reduce((s,i)=>s+i.qty,0)} pzas)</span>
+              <span class="font-bold text-base tabular-nums">${formatMXN(totals.total)}</span>
+            </div>
+          </form>
+        `,
+        footer: `
+          <div class="flex gap-2.5">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-sm font-medium">Cancelar</button>
+            <button type="submit" form="checkout-form" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold shadow-sm hover:opacity-95">
+              Enviar pedido a cocina
+            </button>
+          </div>
+        `
+      });
+    }
+
+    function onPayMethodChange(method, total) {
+      const box = document.getElementById('cash-change-box');
+      if (box) box.classList.toggle('hidden', method !== 'efectivo');
+    }
+
+    function updateCashChange(total) {
+      const val = Number(document.getElementById('chk-paywith')?.value || 0);
+      const hint = document.getElementById('cash-change-hint');
+      if (!hint) return;
+      if (val < total) hint.textContent = `Faltan ${formatMXN(total - val)} para cubrir el total`;
+      else hint.textContent = `Cambio estimado: ${formatMXN(val - total)}`;
+    }
+
+    function submitOrder(e) {
+      e.preventDefault();
+      const name = document.getElementById('chk-name').value.trim();
+      const phone = document.getElementById('chk-phone').value.trim();
+      const zoneId = document.getElementById('chk-zone').value;
+      const street = document.getElementById('chk-street').value.trim();
+      const ref = document.getElementById('chk-ref').value.trim();
+      const method = document.querySelector('input[name="chk-pay"]:checked')?.value || 'efectivo';
+      const payWith = method === 'efectivo' ? Number(document.getElementById('chk-paywith').value || 0) : 0;
+
+      const zone = DELIVERY_ZONES.find(z => z.id === zoneId) || DELIVERY_ZONES[0];
+      const totals = calcCartTotals();
+      const code = generateOrderCode();
+      const nowISO = new Date().toISOString();
+      const currentUser = getCurrentUser();
+
+      if (currentUser && document.getElementById('chk-save-profile')?.checked) {
+        currentUser.name = name;
+        currentUser.phone = phone;
+        currentUser.zoneId = zoneId;
+        currentUser.street = street;
+        currentUser.ref = ref;
+      }
+
+      // Pequeña variación de coordenada dentro de la colonia para que no se solapen pines
+      const jitterX = (Math.random() - 0.5) * 10;
+      const jitterY = (Math.random() - 0.5) * 10;
+
+      const newOrder = {
+        code,
+        pin: generatePIN(),
+        status: 'recibido',
+        driverId: null,
+        userId: currentUser ? currentUser.id : null,
+        createdAt: nowISO,
+        etaMin: zone.etaMin + 8,
+        progress: 0,
+        customer: { name, phone, email: currentUser ? currentUser.email : '' },
+        address: {
+          street,
+          zoneId: zone.id,
+          zoneName: zone.name,
+          ref: ref || zone.ref,
+          x: Math.max(12, Math.min(88, Math.round(zone.x + jitterX))),
+          y: Math.max(12, Math.min(88, Math.round(zone.y + jitterY))),
+        },
+        payment: {
+          method,
+          payWith: method === 'efectivo' ? Math.max(totals.total, payWith) : 0,
+          paid: method === 'tarjeta_online' || method === 'transferencia',
+        },
+        items: state.cart.map(i => ({
+          name: i.name, qty: i.qty, unitPrice: i.unitPrice, total: i.unitPrice * i.qty,
+          option: i.option, extras: [...i.extras], note: i.note
+        })),
+        ...totals,
+        timeline: {
+          recibido: nowISO,
+          preparando: null,
+          listo: null,
+          en_camino: null,
+          entregado: null,
+        },
+        proof: null,
+        rating: null,
+      };
+
+      state.orders.unshift(newOrder);
+      state.cart = [];
+      state.coupon = '';
+      state.selectedTrackCode = code;
+      state.selectedDriverOrderId = code;
+      persist();
+      closeModal();
+      setView('seguimiento');
+      showToast(`Pedido ${code} enviado a cocina · PIN de entrega: ${newOrder.pin}`, 'success');
+    }
+
+    // =========================================================================
+    // 6. MAPA INTERACTIVO SVG (COMPARTIDO POR REPARTIDOR Y SEGUIMIENTO)
+    // =========================================================================
+    function renderNeighborhoodMap({ focusOrder = null, showAllActive = true, heightClass = 'h-72 sm:h-96', clickablePins = false }) {
+      const c = getThemeColors();
+      const ordersToDraw = showAllActive
+        ? state.orders.filter(o => o.status !== 'entregado' || (focusOrder && o.code === focusOrder.code))
+        : (focusOrder ? [focusOrder] : []);
+
+      // Calcular posición interpolada del repartidor por pedido
+      const interp = (order) => {
+        const p = Math.max(0, Math.min(1, order.progress || 0));
+        // Ruta en L suave (calles urbanas): primero horizontal, luego vertical
+        const rx = RESTAURANT_COORDS.x, ry = RESTAURANT_COORDS.y;
+        const cx = order.address.x, cy = order.address.y;
+        const midX = cx, midY = ry;
+        if (p <= 0.5) {
+          const t = p / 0.5;
+          return { x: rx + (midX - rx) * t, y: ry + (midY - ry) * t };
+        }
+        const t = (p - 0.5) / 0.5;
+        return { x: midX + (cx - midX) * t, y: midY + (cy - midY) * t };
+      };
+
+      const routePaths = ordersToDraw.map(o => {
+        const rx = RESTAURANT_COORDS.x, ry = RESTAURANT_COORDS.y;
+        const cx = o.address.x, cy = o.address.y;
+        const isFocus = focusOrder && o.code === focusOrder.code;
+        const strokeColor = isFocus ? c.primary : c.muted;
+        const opacity = isFocus ? 0.9 : 0.35;
+        const sw = isFocus ? 1.2 : 0.65;
+        const dash = o.status === 'en_camino' ? '' : 'stroke-dasharray="2.2 1.8"';
+        // Trazo completo
+        let html = `<path d="M ${rx} ${ry} L ${cx} ${ry} L ${cx} ${cy}" fill="none" stroke="${strokeColor}" stroke-width="${sw}" stroke-opacity="${opacity}" stroke-linejoin="round" ${dash} />`;
+        // Segmento recorrido si está en camino o entregado
+        if (isFocus && (o.status === 'en_camino' || o.status === 'entregado')) {
+          const pos = interp(o);
+          const donePath = (o.progress || 0) <= 0.5
+            ? `M ${rx} ${ry} L ${pos.x} ${pos.y}`
+            : `M ${rx} ${ry} L ${cx} ${ry} L ${pos.x} ${pos.y}`;
+          html += `<path d="${donePath}" fill="none" stroke="${c.success}" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"/>`;
+        }
+        return html;
+      }).join('');
+
+      const pinNodes = ordersToDraw.map(o => {
+        const isFocus = focusOrder && o.code === focusOrder.code;
+        const meta = STATUS_META[o.status];
+        const pinColor = o.status === 'entregado' ? c.success : isFocus ? c.primary : c.link;
+        const clickAttr = clickablePins ? `onclick="selectDriverOrder('${o.code}')" style="cursor:pointer"` : '';
+        const label = o.code.replace('CG-', '#');
+        return `
+          <g ${clickAttr} transform="translate(${o.address.x}, ${o.address.y})">
+            ${isFocus && o.status !== 'entregado' ? `<circle r="4.5" fill="${pinColor}" fill-opacity="0.28" class="pulse-ring"/>` : ''}
+            <circle r="${isFocus ? 2.9 : 2.2}" fill="${pinColor}" stroke="${c.card}" stroke-width="0.9"/>
+            <rect x="3.5" y="-3.2" width="${label.length * 2.1 + 3.2}" height="5.6" rx="1.4" fill="${c.card}" stroke="${isFocus ? pinColor : c.border}" stroke-width="0.45"/>
+            <text x="${3.5 + 1.6}" y="0.9" font-size="3.1" font-weight="700" fill="${c.fg}" font-family="ui-sans-serif, system-ui, sans-serif">${label}</text>
+          </g>
+        `;
+      }).join('');
+
+      // Marcadores de repartidores en ruta
+      const driverNodes = ordersToDraw
+        .filter(o => o.status === 'en_camino')
+        .map(o => {
+          const pos = interp(o);
+          const drv = getDriver(o.driverId);
+          const isFocus = focusOrder && o.code === focusOrder.code;
+          return `
+            <g transform="translate(${pos.x}, ${pos.y})">
+              ${isFocus ? `<circle r="4.8" fill="${c.warning}" fill-opacity="0.3" class="pulse-ring"/>` : ''}
+              <circle r="${isFocus ? 3.2 : 2.5}" fill="${c.warning}" stroke="${c.card}" stroke-width="0.8"/>
+              <path d="M-1.2 0.8 h2.4 M-0.8 -0.6 h1.6 l0.4 0.9 h-2.4 z" stroke="${c.card}" stroke-width="0.55" fill="none" stroke-linecap="round"/>
+              ${isFocus && drv ? `
+                <rect x="-13" y="-9.2" width="26" height="5" rx="1.3" fill="${c.fg}"/>
+                <text x="0" y="-5.8" text-anchor="middle" font-size="2.8" font-weight="600" fill="${c.card}" font-family="ui-sans-serif, system-ui, sans-serif">${escapeHtml(drv.name.split(' ')[0])}</text>
+              ` : ''}
+            </g>
+          `;
+        }).join('');
+
+      return `
+        <div class="relative ${heightClass} w-full rounded-xl overflow-hidden border border-[var(--border)]" style="background:${c.mapBg}">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" class="w-full h-full block" role="img" aria-label="Mapa de entregas Roma Condesa Juárez">
+            <!-- Manzanas urbanas -->
+            <g fill="${c.mapBlock}">
+              <rect x="4" y="4" width="16" height="14" rx="1.5"/>
+              <rect x="24" y="4" width="19" height="14" rx="1.5"/>
+              <rect x="47" y="4" width="18" height="14" rx="1.5"/>
+              <rect x="69" y="4" width="27" height="14" rx="1.5"/>
+
+              <rect x="4" y="22" width="16" height="18" rx="1.5"/>
+              <rect x="24" y="22" width="19" height="18" rx="1.5"/>
+              <rect x="47" y="22" width="18" height="18" rx="1.5"/>
+              <rect x="69" y="22" width="27" height="18" rx="1.5"/>
+
+              <rect x="4" y="44" width="16" height="18" rx="1.5"/>
+              <rect x="47" y="44" width="18" height="18" rx="1.5"/>
+              <rect x="69" y="44" width="27" height="18" rx="1.5"/>
+
+              <rect x="4" y="66" width="16" height="14" rx="1.5"/>
+              <rect x="24" y="66" width="19" height="14" rx="1.5"/>
+              <rect x="47" y="66" width="18" height="14" rx="1.5"/>
+              <rect x="69" y="66" width="27" height="14" rx="1.5"/>
+
+              <rect x="4" y="84" width="16" height="12" rx="1.5"/>
+              <rect x="24" y="84" width="19" height="12" rx="1.5"/>
+              <rect x="47" y="84" width="18" height="12" rx="1.5"/>
+              <rect x="69" y="84" width="27" height="12" rx="1.5"/>
+            </g>
+
+            <!-- Parques (Parque México / Plaza Río de Janeiro) -->
+            <ellipse cx="33.5" cy="53" rx="9" ry="7.5" fill="${c.mapPark}"/>
+            <rect x="75" y="28" width="9" height="8" rx="2" fill="${c.mapPark}"/>
+
+            <!-- Calles secundarias y avenidas principales -->
+            <g stroke="${c.mapRoad}" stroke-width="1.9" fill="none">
+              <line x1="0" y1="20" x2="100" y2="20"/>
+              <line x1="0" y1="42" x2="100" y2="42"/>
+              <line x1="0" y1="64" x2="100" y2="64"/>
+              <line x1="0" y1="82" x2="100" y2="82"/>
+              <line x1="22" y1="0" x2="22" y2="100"/>
+              <line x1="45" y1="0" x2="45" y2="100"/>
+              <line x1="67" y1="0" x2="67" y2="100"/>
+            </g>
+            <!-- Avenidas destacadas -->
+            <g stroke="${c.mapRoadMajor}" stroke-width="2.6" stroke-opacity="0.7" fill="none">
+              <line x1="0" y1="48" x2="100" y2="48"/>
+              <line x1="48" y1="0" x2="48" y2="100"/>
+            </g>
+
+            <!-- Etiquetas de colonias -->
+            <g fill="${c.mapLabel}" font-size="2.8" font-weight="600" letter-spacing="0.2" font-family="ui-sans-serif, system-ui, sans-serif" opacity="0.85">
+              <text x="12" y="13" text-anchor="middle">HIPÓDROMO</text>
+              <text x="79" y="13" text-anchor="middle">JUÁREZ</text>
+              <text x="61" y="34" text-anchor="middle">ROMA NORTE</text>
+              <text x="33.5" y="54" text-anchor="middle">CONDESA</text>
+              <text x="58" y="74" text-anchor="middle">ROMA SUR</text>
+              <text x="12" y="91" text-anchor="middle">ESCANDÓN</text>
+              <text x="82" y="91" text-anchor="middle">DEL VALLE</text>
+            </g>
+
+            <!-- Rutas -->
+            ${routePaths}
+
+            <!-- Hub Restaurante -->
+            <g transform="translate(${RESTAURANT_COORDS.x}, ${RESTAURANT_COORDS.y})">
+              <circle r="3.4" fill="${c.fg}" stroke="${c.card}" stroke-width="1"/>
+              <circle r="1.2" fill="${c.primary}"/>
+              <rect x="-11" y="4.2" width="22" height="4.8" rx="1.2" fill="${c.card}" stroke="${c.border}" stroke-width="0.45"/>
+              <text x="0" y="7.5" text-anchor="middle" font-size="2.6" font-weight="700" fill="${c.fg}" font-family="ui-sans-serif, system-ui, sans-serif">Cocina Central</text>
+            </g>
+
+            <!-- Pines de entrega -->
+            ${pinNodes}
+
+            <!-- Repartidores en movimiento -->
+            ${driverNodes}
+          </svg>
+
+          <!-- Leyenda discreta -->
+          <div class="absolute bottom-2 left-2 right-2 flex flex-wrap items-center gap-2 pointer-events-none">
+            <div class="px-2.5 py-1 rounded-lg bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] text-xs flex items-center gap-3">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:var(--foreground)"></span>Cocina</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:var(--warning)"></span>Repartidor</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:var(--primary)"></span>Destino</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. VISTA 2: REPARTIDOR (RUTA, PARADAS Y PRUEBA DE ENTREGA)
+    // =========================================================================
+    function renderRepartidorView() {
+      const el = document.getElementById('view-repartidor');
+      const currentDrv = getDriver(state.selectedDriverId) || state.drivers[0];
+
+      const inRoute = state.orders.filter(o => o.status === 'en_camino');
+      const ready = state.orders.filter(o => o.status === 'listo');
+      const preparing = state.orders.filter(o => o.status === 'recibido' || o.status === 'preparando');
+      const delivered = state.orders.filter(o => o.status === 'entregado');
+
+      const listOrders = state.orders.filter(o => {
+        if (state.driverFilter === 'activos') return o.status !== 'entregado';
+        if (state.driverFilter === 'listos') return o.status === 'listo' || o.status === 'en_camino';
+        if (state.driverFilter === 'entregados') return o.status === 'entregado';
+        return true;
+      });
+
+      const selectedOrder = getOrder(state.selectedDriverOrderId) || listOrders[0] || state.orders[0] || null;
+      if (selectedOrder) state.selectedDriverOrderId = selectedOrder.code;
+
+      const anyEnCamino = inRoute.length > 0;
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <!-- Cabecera de repartidor + KPIs -->
+          <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Panel de Repartidor y Rutas</h1>
+                <p class="text-sm text-[var(--muted-foreground)]">Toma pedidos listos, visualiza la ruta en el mapa y registra la prueba de entrega con PIN o firma.</p>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <select onchange="selectDriver(this.value)" class="px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-medium text-[var(--foreground)]">
+                  ${state.drivers.map(d => `<option value="${d.id}" ${d.id === currentDrv.id ? 'selected' : ''}>${escapeHtml(d.name)} · ${escapeHtml(d.vehicle)}</option>`).join('')}
+                </select>
+                <button onclick="toggleDriverOnline('${currentDrv.id}')" class="px-3 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold flex items-center gap-1.5" style="color:${currentDrv.online ? 'var(--success)' : 'var(--muted-foreground)'}">
+                  <span class="w-2 h-2 rounded-full" style="background:${currentDrv.online ? 'var(--success)' : 'var(--muted-foreground)'}"></span>
+                  ${currentDrv.online ? 'En línea' : 'En pausa'}
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3">
+                <p class="text-xs text-[var(--muted-foreground)]">En camino</p>
+                <p class="text-xl font-bold tabular-nums mt-0.5" style="color:var(--primary)">${inRoute.length}</p>
+              </div>
+              <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3">
+                <p class="text-xs text-[var(--muted-foreground)]">Listos p/ recoger</p>
+                <p class="text-xl font-bold tabular-nums mt-0.5" style="color:var(--warning)">${ready.length}</p>
+              </div>
+              <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3">
+                <p class="text-xs text-[var(--muted-foreground)]">En cocina</p>
+                <p class="text-xl font-bold tabular-nums mt-0.5">${preparing.length}</p>
+              </div>
+              <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3">
+                <p class="text-xs text-[var(--muted-foreground)]">Entregas hoy (${escapeHtml(currentDrv.name.split(' ')[0])})</p>
+                <p class="text-xl font-bold tabular-nums mt-0.5" style="color:var(--success)">${currentDrv.deliveriesToday}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Lista de paradas -->
+            <div class="lg:col-span-5 space-y-3 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-x-auto no-scrollbar">
+                  ${[
+                    { id: 'activos', label: `Activos (${state.orders.filter(o=>o.status!=='entregado').length})` },
+                    { id: 'listos', label: `Ruta/Listos (${ready.length + inRoute.length})` },
+                    { id: 'entregados', label: `Entregados (${delivered.length})` },
+                  ].map(t => `
+                    <button onclick="setDriverFilter('${t.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap ${
+                      state.driverFilter === t.id ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'
+                    }">${t.label}</button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="space-y-2.5">
+                ${listOrders.length === 0 ? `
+                  <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
+                    No hay pedidos en esta categoría.
+                  </div>
+                ` : listOrders.map(o => {
+                  const isSel = selectedOrder && selectedOrder.code === o.code;
+                  const meta = STATUS_META[o.status];
+                  const drv = getDriver(o.driverId);
+                  return `
+                    <button onclick="selectDriverOrder('${o.code}')" class="w-full text-left rounded-2xl border p-3.5 transition-all space-y-2 ${
+                      isSel ? 'bg-[var(--card)] border-[var(--primary)] shadow-sm' : 'bg-[var(--card)] border-[var(--border)] hover:border-[var(--muted-foreground)]/50'
+                    }">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm tabular-nums">${o.code}</span>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)]" style="color:var(${meta.colorVar})">${meta.short}</span>
+                      </div>
+                      <div class="text-sm font-medium">${escapeHtml(o.customer.name)} · <span class="text-[var(--muted-foreground)] font-normal">${escapeHtml(o.address.zoneName)}</span></div>
+                      <p class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(o.address.street)}</p>
+                      <div class="flex items-center justify-between pt-1 border-t border-[var(--border)]/60 text-xs">
+                        <span class="text-[var(--muted-foreground)]">${drv ? escapeHtml(drv.name) : 'Sin repartidor'}</span>
+                        <span class="font-semibold tabular-nums">${o.payment.paid ? 'Pagado' : 'Cobrar ' + formatMXN(o.total)}</span>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Mapa + detalle de parada seleccionada -->
+            <div class="lg:col-span-7 space-y-4 min-w-0">
+              <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 class="font-semibold text-sm sm:text-base">Mapa de reparto en tiempo real</h2>
+                    <p class="text-xs text-[var(--muted-foreground)]">Toca un pin para seleccionar la parada.</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="advanceAllRoutes(0.2)" ${!anyEnCamino ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] disabled:opacity-40 text-xs font-medium transition-colors">
+                      + Avanzar ruta
+                    </button>
+                    <button onclick="toggleAutoSim()" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                      autoSimTimer
+                        ? 'bg-[var(--error)] text-white'
+                        : 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                    }">
+                      ${autoSimTimer ? 'Detener simulación' : 'Simular movimiento'}
+                    </button>
+                  </div>
+                </div>
+                ${renderNeighborhoodMap({ focusOrder: selectedOrder, showAllActive: true, heightClass: 'h-64 sm:h-80', clickablePins: true })}
+              </div>
+
+              ${selectedOrder ? renderDriverOrderDetail(selectedOrder, currentDrv) : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDriverOrderDetail(o, currentDrv) {
+      const meta = STATUS_META[o.status];
+      const changeDue = o.payment.method === 'efectivo' && o.payment.payWith > o.total ? o.payment.payWith - o.total : 0;
+      const pct = Math.round((o.progress || 0) * 100);
+
+      let primaryAction = '';
+      if (o.status === 'recibido') {
+        primaryAction = `<button onclick="advanceOrderStatus('${o.code}', 'preparando')" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--warning)] text-white font-semibold text-sm">Pasar a cocina</button>`;
+      } else if (o.status === 'preparando') {
+        primaryAction = `<button onclick="advanceOrderStatus('${o.code}', 'listo')" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--warning)] text-white font-semibold text-sm">Marcar listo para recoger</button>`;
+      } else if (o.status === 'listo') {
+        primaryAction = `<button onclick="startDelivery('${o.code}', '${currentDrv.id}')" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-sm">Recoger e iniciar ruta</button>`;
+      } else if (o.status === 'en_camino') {
+        primaryAction = `<button onclick="openProofModal('${o.code}')" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--success)] text-white font-semibold text-sm">Registrar entrega (PIN / Firma)</button>`;
+      }
+
+      return `
+        <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-lg font-bold tabular-nums">${o.code}</h3>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)]" style="color:var(${meta.colorVar})">${meta.label}</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Recibido a las ${formatTime(o.createdAt)} · ${o.items.reduce((s,i)=>s+i.qty,0)} artículo(s)</p>
+            </div>
+            <button onclick="openTrackingFor('${o.code}')" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)]">
+              Ver vista cliente →
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 space-y-1">
+              <p class="text-xs font-semibold uppercase text-[var(--muted-foreground)]">Cliente y domicilio</p>
+              <p class="font-semibold">${escapeHtml(o.customer.name)}</p>
+              <p class="text-xs">${escapeHtml(o.address.street)}, ${escapeHtml(o.address.zoneName)}</p>
+              <p class="text-xs text-[var(--muted-foreground)]">Ref: ${escapeHtml(o.address.ref)}</p>
+              <div class="flex items-center gap-2 pt-1.5">
+                <button onclick="callCustomer('${o.code}')" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)]">📞 ${escapeHtml(o.customer.phone)}</button>
+                <button onclick="copyOrderAddress('${o.code}')" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)]">Copiar</button>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 space-y-1">
+              <p class="text-xs font-semibold uppercase text-[var(--muted-foreground)]">Cobro al entregar</p>
+              <p class="font-semibold">${escapeHtml(getPaymentLabel(o.payment.method))}</p>
+              <p class="text-sm font-bold tabular-nums">${o.payment.paid ? 'Ya pagado (' + formatMXN(o.total) + ')' : 'Cobrar ' + formatMXN(o.total)}</p>
+              ${!o.payment.paid && o.payment.method === 'efectivo' ? `
+                <p class="text-xs font-medium" style="color:var(--warning)">
+                  Paga con ${formatMXN(o.payment.payWith)}${changeDue > 0 ? ' · Llevar cambio: ' + formatMXN(changeDue) : ' (pago exacto)'}
+                </p>
+              ` : ''}
+            </div>
+          </div>
+
+          ${o.status === 'en_camino' ? `
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs text-[var(--muted-foreground)]">
+                <span>Progreso hacia el domicilio</span>
+                <span class="font-semibold tabular-nums text-[var(--foreground)]">${pct}% · ETA ${o.etaMin} min</span>
+              </div>
+              <div class="h-2 rounded-full bg-[var(--content)] border border-[var(--border)] overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:var(--primary)"></div>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="space-y-1.5">
+            <p class="text-xs font-semibold uppercase text-[var(--muted-foreground)]">Resumen de la bolsa</p>
+            <ul class="text-xs sm:text-sm space-y-1">
+              ${o.items.map(i => `<li class="flex justify-between gap-2"><span><strong>${i.qty}×</strong> ${escapeHtml(i.name)} <span class="text-[var(--muted-foreground)]">(${escapeHtml(i.option)})</span></span><span class="tabular-nums shrink-0">${formatMXN(i.total)}</span></li>`).join('')}
+            </ul>
+          </div>
+
+          ${o.proof ? `
+            <div class="rounded-xl border border-[var(--success)]/50 bg-[var(--content)] p-3 text-xs space-y-1.5">
+              <p class="font-semibold" style="color:var(--success)">✓ Entrega verificada a las ${formatTime(o.proof.verifiedAt)} (${o.proof.method === 'pin' ? 'Código PIN' : 'Firma digital'})</p>
+              ${o.proof.note ? `<p class="text-[var(--muted-foreground)]">${escapeHtml(o.proof.note)}</p>` : ''}
+              ${o.proof.signatureData ? `<img src="${o.proof.signatureData}" alt="Firma del cliente" class="h-14 rounded-lg border border-[var(--border)] bg-white p-1" />` : ''}
+            </div>
+          ` : ''}
+
+          ${primaryAction ? `
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${primaryAction}
+              ${o.status === 'en_camino' ? `<button onclick="showToast('Aviso enviado: El repartidor está llegando a tu domicilio', 'success')" class="px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-medium">Avisar "Llegué"</button>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function selectDriver(id) {
+      state.selectedDriverId = id;
+      persist();
+      renderRepartidorView();
+    }
+
+    function toggleDriverOnline(id) {
+      const d = getDriver(id);
+      if (!d) return;
+      d.online = !d.online;
+      persist();
+      showToast(`${d.name} está ahora ${d.online ? 'en línea' : 'en pausa'}`);
+      renderRepartidorView();
+    }
+
+    function setDriverFilter(f) {
+      state.driverFilter = f;
+      renderRepartidorView();
+    }
+
+    function selectDriverOrder(code) {
+      state.selectedDriverOrderId = code;
+      renderRepartidorView();
+    }
+
+    function startDelivery(code, driverId) {
+      const o = getOrder(code);
+      if (!o) return;
+      o.driverId = driverId;
+      o.status = 'en_camino';
+      o.progress = 0.08;
+      o.timeline.en_camino = new Date().toISOString();
+      const zone = DELIVERY_ZONES.find(z => z.id === o.address.zoneId);
+      o.etaMin = zone ? Math.max(8, zone.etaMin - 4) : 16;
+      persist();
+      renderAll();
+      showToast(`${code} recogido. ¡En camino al domicilio!`, 'success');
+    }
+
+    function advanceOrderStatus(code, nextStatus) {
+      const o = getOrder(code);
+      if (!o) return;
+      o.status = nextStatus;
+      o.timeline[nextStatus] = new Date().toISOString();
+      if (nextStatus === 'preparando') o.etaMin = Math.max(12, o.etaMin - 3);
+      if (nextStatus === 'listo') o.etaMin = Math.max(10, o.etaMin - 5);
+      if (nextStatus === 'en_camino') {
+        if (!o.driverId) o.driverId = state.selectedDriverId;
+        o.progress = Math.max(0.1, o.progress || 0.1);
+      }
+      persist();
+      renderAll();
+      showToast(`Pedido ${code}: ${STATUS_META[nextStatus].label}`, 'success');
+    }
+
+    function advanceAllRoutes(step = 0.18) {
+      let moved = 0;
+      state.orders.forEach(o => {
+        if (o.status === 'en_camino') {
+          o.progress = Math.min(0.98, (o.progress || 0) + step);
+          o.etaMin = Math.max(1, Math.round((1 - o.progress) * 18));
+          moved++;
+        }
+      });
+      if (moved > 0) {
+        persist();
+        renderAll();
+      } else if (autoSimTimer) {
+        toggleAutoSim();
+      }
+    }
+
+    function toggleAutoSim() {
+      if (autoSimTimer) {
+        clearInterval(autoSimTimer);
+        autoSimTimer = null;
+        renderAll();
+        return;
+      }
+      const hasRoute = state.orders.some(o => o.status === 'en_camino');
+      if (!hasRoute) {
+        showToast('No hay pedidos en camino para simular', 'error');
+        return;
+      }
+      showToast('Simulación de ruta en vivo iniciada', 'success');
+      autoSimTimer = setInterval(() => {
+        advanceAllRoutes(0.06);
+      }, 1100);
+      renderAll();
+    }
+
+    // Modal de Prueba de Entrega (PIN de 4 dígitos o Firma Digital en Canvas)
+    let podMode = 'pin';
+    let sigHasInk = false;
+    let sigCtx = null;
+
+    function openProofModal(code) {
+      const o = getOrder(code);
+      if (!o) return;
+      podMode = 'pin';
+      sigHasInk = false;
+
+      openModal({
+        title: `Prueba de entrega · ${o.code}`,
+        body: `
+          <div class="space-y-4">
+            <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 text-xs flex justify-between gap-2">
+              <span><strong>${escapeHtml(o.customer.name)}</strong> · ${escapeHtml(o.address.street)}</span>
+              <span class="font-bold tabular-nums shrink-0">${o.payment.paid ? 'Pagado' : 'Cobrar ' + formatMXN(o.total)}</span>
+            </div>
+
+            <!-- Selector de método de verificación -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[var(--content)] border border-[var(--border)]">
+              <button type="button" id="pod-tab-pin" onclick="switchPodMode('pin')" class="py-2 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--foreground)] shadow-sm">
+                Código PIN (4 dígitos)
+              </button>
+              <button type="button" id="pod-tab-sig" onclick="switchPodMode('sig')" class="py-2 rounded-lg text-xs font-semibold text-[var(--muted-foreground)]">
+                Firma digital
+              </button>
+            </div>
+
+            <!-- Opción 1: PIN -->
+            <div id="pod-pane-pin" class="space-y-2.5">
+              <p class="text-xs text-[var(--muted-foreground)]">Pide al cliente su PIN secreto visible en su pantalla de seguimiento en vivo.</p>
+              <input
+                id="pod-pin-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="4"
+                placeholder="0000"
+                class="w-full text-center tracking-[0.6em] text-2xl font-bold py-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/50"
+              />
+              <p class="text-xs text-[var(--muted-foreground)] flex items-center justify-between">
+                <span>Modo demo — PIN de este pedido:</span>
+                <button type="button" onclick="document.getElementById('pod-pin-input').value='${o.pin}'" class="font-mono font-bold underline tabular-nums" style="color:var(--link)">${o.pin} (autocompletar)</button>
+              </p>
+            </div>
+
+            <!-- Opción 2: Firma digital -->
+            <div id="pod-pane-sig" class="hidden space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-[var(--muted-foreground)]">Firma del cliente con dedo o mouse:</span>
+                <button type="button" onclick="clearSignature()" class="font-medium underline" style="color:var(--link)">Limpiar</button>
+              </div>
+              <div class="rounded-xl border-2 border-dashed border-[var(--border)] bg-white overflow-hidden">
+                <canvas id="signature-canvas" width="460" height="170" class="w-full h-40 block"></canvas>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <label for="pod-note" class="text-xs font-medium text-[var(--muted-foreground)]">Observaciones de entrega (opcional)</label>
+              <input id="pod-note" type="text" placeholder="Ej. Recibió en puerta principal" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+            </div>
+          </div>
+        `,
+        footer: `
+          <div class="flex gap-2.5">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-sm font-medium">Cancelar</button>
+            <button type="button" onclick="confirmDeliveryProof('${o.code}')" class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--success)] text-white text-sm font-semibold hover:opacity-95">
+              Confirmar entrega completada
+            </button>
+          </div>
+        `
+      });
+
+      setTimeout(initSignatureCanvas, 30);
+    }
+
+    function switchPodMode(mode) {
+      podMode = mode;
+      document.getElementById('pod-pane-pin')?.classList.toggle('hidden', mode !== 'pin');
+      document.getElementById('pod-pane-sig')?.classList.toggle('hidden', mode !== 'sig');
+      const tabPin = document.getElementById('pod-tab-pin');
+      const tabSig = document.getElementById('pod-tab-sig');
+      if (tabPin && tabSig) {
+        tabPin.className = `py-2 rounded-lg text-xs font-semibold ${mode === 'pin' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}`;
+        tabSig.className = `py-2 rounded-lg text-xs font-semibold ${mode === 'sig' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}`;
+      }
+      if (mode === 'sig') setTimeout(initSignatureCanvas, 20);
+    }
+
+    function initSignatureCanvas() {
+      const canvas = document.getElementById('signature-canvas');
+      if (!canvas) return;
+      sigCtx = canvas.getContext('2d');
+      sigCtx.lineWidth = 3;
+      sigCtx.lineCap = 'round';
+      sigCtx.lineJoin = 'round';
+      sigCtx.strokeStyle = '#0f172a';
+
+      let drawing = false;
+      const getPos = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const pt = ev.touches ? ev.touches[0] : ev;
+        return {
+          x: ((pt.clientX - rect.left) / rect.width) * canvas.width,
+          y: ((pt.clientY - rect.top) / rect.height) * canvas.height,
+        };
+      };
+
+      const start = (ev) => {
+        ev.preventDefault();
+        drawing = true;
+        const p = getPos(ev);
+        sigCtx.beginPath();
+        sigCtx.moveTo(p.x, p.y);
+      };
+      const move = (ev) => {
+        if (!drawing) return;
+        ev.preventDefault();
+        const p = getPos(ev);
+        sigCtx.lineTo(p.x, p.y);
+        sigCtx.stroke();
+        sigHasInk = true;
+      };
+      const end = () => { drawing = false; };
+
+      canvas.onmousedown = start;
+      canvas.onmousemove = move;
+      window.onmouseup = end;
+      canvas.ontouchstart = start;
+      canvas.ontouchmove = move;
+      canvas.ontouchend = end;
+    }
+
+    function clearSignature() {
+      const canvas = document.getElementById('signature-canvas');
+      if (canvas && sigCtx) {
+        sigCtx.clearRect(0, 0, canvas.width, canvas.height);
+        sigHasInk = false;
+      }
+    }
+
+    function confirmDeliveryProof(code) {
+      const o = getOrder(code);
+      if (!o) return;
+      const note = (document.getElementById('pod-note')?.value || '').trim();
+      let signatureData = null;
+
+      if (podMode === 'pin') {
+        const entered = (document.getElementById('pod-pin-input')?.value || '').trim();
+        if (entered !== o.pin) {
+          showToast('El código PIN no coincide. Verifica con el cliente.', 'error');
+          return;
+        }
+      } else {
+        if (!sigHasInk) {
+          showToast('Solicita al cliente que dibuje su firma primero.', 'error');
+          return;
+        }
+        const canvas = document.getElementById('signature-canvas');
+        signatureData = canvas.toDataURL('image/png');
+      }
+
+      const nowISO = new Date().toISOString();
+      o.status = 'entregado';
+      o.progress = 1;
+      o.etaMin = 0;
+      o.payment.paid = true;
+      o.timeline.entregado = nowISO;
+      o.proof = { method: podMode, verifiedAt: nowISO, note, signatureData };
+
+      const drv = getDriver(o.driverId);
+      if (drv) drv.deliveriesToday += 1;
+
+      state.selectedTrackCode = o.code;
+      persist();
+      closeModal();
+      renderAll();
+      showToast(`¡Pedido ${o.code} entregado con éxito!`, 'success');
+    }
+
+    // =========================================================================
+    // 8. VISTA 3: SEGUIMIENTO EN VIVO DEL CLIENTE
+    // =========================================================================
+    function renderSeguimientoView() {
+      const el = document.getElementById('view-seguimiento');
+      const order = getOrder(state.selectedTrackCode) || state.orders[0] || null;
+      if (order) state.selectedTrackCode = order.code;
+
+      const meta = order ? STATUS_META[order.status] : null;
+      const drv = order ? getDriver(order.driverId) : null;
+
+      el.innerHTML = `
+        <div class="space-y-5">
+          <!-- Buscador y selector de código de rastreo -->
+          <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Seguimiento en vivo</h1>
+                <p class="text-sm text-[var(--muted-foreground)]">Consulta el estado real de tu pedido, la ubicación del repartidor y tu comprobante de entrega.</p>
+              </div>
+              <form onsubmit="searchTrackingCode(event)" class="flex gap-2 w-full sm:w-auto">
+                <input
+                  id="track-search"
+                  type="text"
+                  value="${escapeHtml(state.trackSearchInput)}"
+                  placeholder="Ej. CG-4821"
+                  class="flex-1 sm:w-40 px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm uppercase text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40"
+                />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold shrink-0">Rastrear</button>
+              </form>
+            </div>
+
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+              <span class="text-xs text-[var(--muted-foreground)] shrink-0">Pedidos:</span>
+              ${state.orders.map(o => {
+                const active = order && o.code === order.code;
+                const om = STATUS_META[o.status];
+                return `<button onclick="selectTrackOrder('${o.code}')" class="px-3 py-1 rounded-full border text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors ${
+                  active ? 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--primary)]' : 'bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--border)]'
+                }">
+                  <span class="w-1.5 h-1.5 rounded-full" style="background:var(${om.colorVar})"></span>
+                  <span class="tabular-nums font-semibold">${o.code}</span>
+                  <span class="hidden sm:inline">· ${om.short}</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          ${!order ? `
+            <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-10 text-center text-sm text-[var(--muted-foreground)]">
+              No hay pedidos registrados todavía.
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <!-- Columna izquierda: Estado, ETA, Mapa, Línea de tiempo -->
+              <div class="lg:col-span-7 space-y-4 min-w-0">
+                <!-- Tarjeta de estado + ETA -->
+                <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-4">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)]" style="color:var(${meta.colorVar})">${meta.label}</span>
+                        <span class="text-xs text-[var(--muted-foreground)] tabular-nums">Código: <strong class="text-[var(--foreground)]">${order.code}</strong></span>
+                      </div>
+                      <h2 class="text-lg sm:text-xl font-bold">
+                        ${order.status === 'entregado'
+                          ? '¡Tu pedido fue entregado!'
+                          : `Llegada estimada en ~${order.etaMin} min`}
+                      </h2>
+                      <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">${meta.desc}</p>
+                    </div>
+                    <button onclick="copyText('https://comandago.app/rastreo/${order.code}', 'Enlace de seguimiento copiado')" class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--secondary)] text-xs font-medium shrink-0">
+                      Compartir enlace
+                    </button>
+                  </div>
+
+                  <!-- Barra de progreso por etapas -->
+                  <div class="grid grid-cols-5 gap-1.5 pt-1">
+                    ${STATUS_ORDER.map((st, idx) => {
+                      const done = idx <= meta.step;
+                      return `
+                        <div class="space-y-1.5">
+                          <div class="h-1.5 rounded-full transition-colors" style="background:${done ? (order.status === 'entregado' ? 'var(--success)' : 'var(--primary)') : 'var(--border)'}"></div>
+                          <p class="text-xs truncate ${done ? 'font-semibold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${STATUS_META[st].short}</p>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  <!-- Control rápido para avanzar simulación en vivo -->
+                  ${order.status !== 'entregado' ? `
+                    <div class="pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span class="text-[var(--muted-foreground)]">Simulación rápida del flujo logístico:</span>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        ${order.status === 'recibido' ? `<button onclick="advanceOrderStatus('${order.code}', 'preparando')" class="px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] font-medium">→ Pasar a cocina</button>` : ''}
+                        ${order.status === 'preparando' ? `<button onclick="advanceOrderStatus('${order.code}', 'listo')" class="px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] font-medium">→ Marcar listo</button>` : ''}
+                        ${order.status === 'listo' ? `<button onclick="startDelivery('${order.code}', '${state.selectedDriverId}')" class="px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] font-medium">→ Despachar repartidor</button>` : ''}
+                        ${order.status === 'en_camino' ? `
+                          <button onclick="advanceAllRoutes(0.25)" class="px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] font-medium">→ Acercar repartidor</button>
+                          <button onclick="openProofModal('${order.code}')" class="px-2.5 py-1 rounded-lg bg-[var(--success)] text-white font-semibold">Entregar</button>
+                        ` : ''}
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- Mapa en vivo -->
+                <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-semibold text-sm">Mapa de entrega en vivo</h3>
+                    <span class="text-xs text-[var(--muted-foreground)]">${escapeHtml(order.address.zoneName)}</span>
+                  </div>
+                  ${renderNeighborhoodMap({ focusOrder: order, showAllActive: false, heightClass: 'h-64 sm:h-72', clickablePins: false })}
+                </div>
+
+                <!-- Línea de tiempo detallada -->
+                <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3">
+                  <h3 class="font-semibold text-sm sm:text-base">Línea de tiempo del pedido</h3>
+                  <ol class="space-y-3">
+                    ${STATUS_ORDER.map((st, idx) => {
+                      const sm = STATUS_META[st];
+                      const ts = order.timeline[st];
+                      const reached = idx <= meta.step;
+                      return `
+                        <li class="flex items-start gap-3">
+                          <div class="mt-0.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border"
+                            style="background:${reached ? (order.status === 'entregado' ? 'var(--success)' : 'var(--primary)') : 'var(--content)'}; color:${reached ? '#fff' : 'var(--muted-foreground)'}; border-color:${reached ? 'transparent' : 'var(--border)'}">
+                            ${reached ? '✓' : idx + 1}
+                          </div>
+                          <div class="flex-1 min-w-0 flex items-baseline justify-between gap-2 pb-2 ${idx < STATUS_ORDER.length - 1 ? 'border-b border-[var(--border)]/60' : ''}">
+                            <div>
+                              <p class="text-sm font-medium ${reached ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${sm.label}</p>
+                              <p class="text-xs text-[var(--muted-foreground)]">${sm.desc}</p>
+                            </div>
+                            <span class="text-xs tabular-nums text-[var(--muted-foreground)] shrink-0">${ts ? formatTime(ts) : 'Pendiente'}</span>
+                          </div>
+                        </li>
+                      `;
+                    }).join('')}
+                  </ol>
+                </div>
+              </div>
+
+              <!-- Columna derecha: PIN secreto, Repartidor, Resumen, Comprobante/Calificación -->
+              <div class="lg:col-span-5 space-y-4 min-w-0">
+                ${order.status !== 'entregado' ? `
+                  <div class="rounded-2xl bg-[var(--card)] border border-[var(--primary)]/50 p-4 sm:p-5 flex items-center justify-between gap-3">
+                    <div class="space-y-0.5">
+                      <p class="text-xs font-semibold uppercase tracking-wide" style="color:var(--primary)">PIN de seguridad de entrega</p>
+                      <p class="text-xs text-[var(--muted-foreground)]">Compártelo con el repartidor al recibir tu pedido.</p>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] font-mono text-xl font-bold tracking-[0.2em] tabular-nums shrink-0">
+                      ${order.pin}
+                    </div>
+                  </div>
+                ` : ''}
+
+                <!-- Repartidor asignado -->
+                <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-2.5">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Repartidor asignado</p>
+                  ${drv ? `
+                    <div class="flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] flex items-center justify-center font-bold text-sm">
+                          ${escapeHtml(drv.name.split(' ').map(w=>w[0]).join(''))}
+                        </div>
+                        <div>
+                          <p class="font-semibold text-sm">${escapeHtml(drv.name)}</p>
+                          <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(drv.vehicle)} · ${escapeHtml(drv.plate)} · ★ ${drv.rating}</p>
+                        </div>
+                      </div>
+                      <button onclick="chatDriver('${drv.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium hover:bg-[var(--secondary)]">Chat</button>
+                    </div>
+                  ` : `
+                    <p class="text-sm text-[var(--muted-foreground)]">Asignaremos un repartidor en cuanto tu pedido esté listo en cocina.</p>
+                  `}
+                </div>
+
+                <!-- Dirección y pago -->
+                <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+                  <div class="space-y-1">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Dirección de entrega</p>
+                    <p class="text-sm font-medium">${escapeHtml(order.address.street)}, ${escapeHtml(order.address.zoneName)}</p>
+                    <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(order.address.ref)}</p>
+                  </div>
+                  <div class="border-t border-[var(--border)] pt-3 space-y-1.5">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Detalle del pedido</p>
+                    ${order.items.map(i => `
+                      <div class="flex justify-between gap-2 text-xs sm:text-sm">
+                        <span class="min-w-0"><strong>${i.qty}×</strong> ${escapeHtml(i.name)}</span>
+                        <span class="tabular-nums shrink-0">${formatMXN(i.total)}</span>
+                      </div>
+                    `).join('')}
+                    <div class="border-t border-[var(--border)] pt-2 mt-2 space-y-1 text-xs text-[var(--muted-foreground)]">
+                      <div class="flex justify-between"><span>Envío</span><span class="tabular-nums">${order.deliveryFee === 0 ? 'Gratis' : formatMXN(order.deliveryFee)}</span></div>
+                      ${order.discount > 0 ? `<div class="flex justify-between" style="color:var(--success)"><span>Cupón</span><span class="tabular-nums">−${formatMXN(order.discount)}</span></div>` : ''}
+                      <div class="flex justify-between"><span>Propina</span><span class="tabular-nums">${formatMXN(order.tip)}</span></div>
+                      <div class="flex justify-between text-sm font-bold text-[var(--foreground)] pt-1">
+                        <span>Total (${order.payment.paid ? 'Pagado' : 'Por cobrar'})</span>
+                        <span class="tabular-nums">${formatMXN(order.total)}</span>
+                      </div>
+                      <p class="text-xs pt-0.5">${escapeHtml(getPaymentLabel(order.payment.method))}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Comprobante digital y calificación (cuando está entregado) -->
+                ${order.status === 'entregado' ? `
+                  <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                      <p class="text-xs font-semibold uppercase tracking-wide" style="color:var(--success)">✓ Comprobante de entrega</p>
+                      <span class="text-xs text-[var(--muted-foreground)] tabular-nums">${order.proof ? formatTime(order.proof.verifiedAt) : ''}</span>
+                    </div>
+                    <p class="text-xs text-[var(--muted-foreground)]">
+                      Validado mediante <strong>${order.proof?.method === 'sig' ? 'firma digital del cliente' : 'código PIN de 4 dígitos'}</strong>.
+                      ${order.proof?.note ? ` ${escapeHtml(order.proof.note)}` : ''}
+                    </p>
+                    ${order.proof?.signatureData ? `
+                      <img src="${order.proof.signatureData}" alt="Firma digital" class="h-16 rounded-lg border border-[var(--border)] bg-white p-1.5" />
+                    ` : ''}
+
+                    <div class="border-t border-[var(--border)] pt-3 space-y-2">
+                      <p class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Califica tu experiencia</p>
+                      <div class="flex items-center gap-1">
+                        ${[1, 2, 3, 4, 5].map(st => {
+                          const filled = order.rating && st <= order.rating.stars;
+                          return `<button onclick="rateOrder('${order.code}', ${st})" class="text-2xl leading-none transition-transform hover:scale-110" aria-label="${st} estrellas" style="color:${filled ? '#f59e0b' : 'var(--border)'}">★</button>`;
+                        }).join('')}
+                        ${order.rating ? `<span class="text-xs text-[var(--muted-foreground)] ml-2">¡Gracias por calificar (${order.rating.stars}/5)!</span>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function selectTrackOrder(code) {
+      state.selectedTrackCode = code;
+      persist();
+      renderSeguimientoView();
+    }
+
+    function openTrackingFor(code) {
+      state.selectedTrackCode = code;
+      setView('seguimiento');
+    }
+
+    function searchTrackingCode(e) {
+      e.preventDefault();
+      const raw = (document.getElementById('track-search')?.value || '').trim().toUpperCase();
+      state.trackSearchInput = raw;
+      const found = state.orders.find(o => o.code === raw || o.code.replace('CG-', '') === raw);
+      if (found) {
+        state.selectedTrackCode = found.code;
+        persist();
+        renderSeguimientoView();
+        showToast(`Mostrando seguimiento de ${found.code}`);
+      } else {
+        showToast(`No encontramos un pedido con el código "${raw}"`, 'error');
+      }
+    }
+
+    function rateOrder(code, stars) {
+      const o = getOrder(code);
+      if (!o) return;
+      o.rating = { stars, comment: '' };
+      persist();
+      renderSeguimientoView();
+      showToast(`¡Gracias! Calificaste tu entrega con ${stars} estrella(s)`, 'success');
+    }
+
+    // =========================================================================
+    // 9. MODAL DE COCINA Y DESPACHO (PUENTE OPERATIVO)
+    // =========================================================================
+    function openKitchenModal() {
+      const active = state.orders.filter(o => o.status !== 'entregado');
+      openModal({
+        title: `Cola de Cocina y Despacho (${active.length} activos)`,
+        body: `
+          <div class="space-y-3">
+            <p class="text-xs text-[var(--muted-foreground)]">Avanza pedidos desde cocina hasta que el repartidor los recoja para probar el flujo completo.</p>
+            ${active.length === 0 ? `
+              <div class="py-8 text-center text-sm text-[var(--muted-foreground)]">Todos los pedidos han sido entregados.</div>
+            ` : active.map(o => {
+              const meta = STATUS_META[o.status];
+              return `
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--content)] p-3.5 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <span class="font-bold text-sm tabular-nums">${o.code}</span>
+                      <span class="text-xs text-[var(--muted-foreground)] ml-1.5">${escapeHtml(o.customer.name)} · ${escapeHtml(o.address.zoneName)}</span>
+                    </div>
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)]" style="color:var(${meta.colorVar})">${meta.short}</span>
+                  </div>
+                  <p class="text-xs text-[var(--muted-foreground)]">${o.items.map(i => `${i.qty}× ${escapeHtml(i.name)}`).join(' · ')}</p>
+                  <div class="flex flex-wrap gap-2 pt-1">
+                    ${o.status === 'recibido' ? `<button onclick="advanceOrderStatus('${o.code}','preparando'); openKitchenModal();" class="px-3 py-1.5 rounded-lg bg-[var(--warning)] text-white text-xs font-semibold">Empezar a cocinar</button>` : ''}
+                    ${o.status === 'preparando' ? `<button onclick="advanceOrderStatus('${o.code}','listo'); openKitchenModal();" class="px-3 py-1.5 rounded-lg bg-[var(--warning)] text-white text-xs font-semibold">Marcar listo</button>` : ''}
+                    ${o.status === 'listo' ? `<button onclick="startDelivery('${o.code}','${state.selectedDriverId}'); openKitchenModal();" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Asignar y despachar</button>` : ''}
+                    ${o.status === 'en_camino' ? `<button onclick="closeModal(); openTrackingFor('${o.code}');" class="px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-medium">Ver en mapa →</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `,
+        footer: `
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="resetDemoData()" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] underline">Reiniciar datos de prueba</button>
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Listo</button>
+          </div>
+        `
+      });
+    }
+
+    function resetDemoData() {
+      if (autoSimTimer) { clearInterval(autoSimTimer); autoSimTimer = null; }
+      state = createInitialState();
+      persist();
+      closeModal();
+      renderAll();
+      showToast('Datos de demostración reiniciados', 'success');
+    }
+
+    // =========================================================================
+    // 10. HELPERS DE MODAL, COPIAPAPELES Y SINCRONIZACIÓN DE TEMA
+    // =========================================================================
+    function openModal({ title, body, footer = '' }) {
+      const root = document.getElementById('modal-root');
+      document.getElementById('modal-header').innerHTML = `
+        <h2 class="font-bold text-base truncate">${escapeHtml(title)}</h2>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-[var(--content)] text-[var(--muted-foreground)] shrink-0" aria-label="Cerrar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      `;
+      document.getElementById('modal-body').innerHTML = body;
+      const footEl = document.getElementById('modal-footer');
+      if (footer) {
+        footEl.innerHTML = footer;
+        footEl.classList.remove('hidden');
+      } else {
+        footEl.innerHTML = '';
+        footEl.classList.add('hidden');
+      }
+      root.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').classList.add('hidden');
+    }
+
+    function callCustomer(code) {
+      const o = getOrder(code);
+      if (!o) return;
+      showToast(`Llamando a ${o.customer.phone} (simulación)`);
+    }
+
+    function copyOrderAddress(code) {
+      const o = getOrder(code);
+      if (!o) return;
+      copyText(`${o.address.street}, ${o.address.zoneName}`, 'Dirección copiada');
+    }
+
+    function chatDriver(id) {
+      const d = getDriver(id);
+      if (!d) return;
+      showToast(`Mensaje enviado al repartidor ${d.name}`);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg, 'success')).catch(() => showToast(successMsg, 'success'));
+      } else {
+        showToast(successMsg, 'success');
+      }
+    }
+
+    // =========================================================================
+    // 11. REGISTRO E INICIO DE SESIÓN (GOOGLE, FACEBOOK Y MANUAL) + PERFIL
+    // =========================================================================
+    const SOCIAL_DEMO_PROFILES = {
+      google: [
+        { name: 'Ana Martínez', email: 'ana.martinez@gmail.com', phone: '55 5109 2248', zoneId: 'condesa', street: 'Av. Michoacán 72, Depto 3', ref: 'Entre Tamaulipas y Vicente Suárez' },
+        { name: 'Jorge Salgado', email: 'jorge.salgado@gmail.com', phone: '55 8320 1470', zoneId: 'roma-norte', street: 'Álvaro Obregón 198, Int 5', ref: 'Frente a la librería' },
+      ],
+      facebook: [
+        { name: 'Mariana Gómez', email: 'mariana.gomez@facebook.demo', phone: '55 6412 8890', zoneId: 'roma-sur', street: 'Tlaxcala 141, Depto 1', ref: 'Esquina con Manzanillo' },
+        { name: 'Ricardo Vega', email: 'ricardo.vega@facebook.demo', phone: '55 2948 5311', zoneId: 'juarez', street: 'Londres 112, Piso 4', ref: 'Cerca de Glorieta Insurgentes' },
+      ],
+    };
+
+    const ROLE_LABELS = { cliente: 'Cliente', repartidor: 'Repartidor', admin: 'Administrador' };
+    const PROVIDER_LABELS = { google: 'Google', facebook: 'Facebook', manual: 'Correo y contraseña' };
+
+    function googleLogoSVG(size = 18) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+        <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+      </svg>`;
+    }
+
+    function facebookLogoSVG(size = 18) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#1877F2" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07z"/>
+      </svg>`;
+    }
+
+    function getUserInitials(name) {
+      const parts = String(name || 'U').trim().split(/\s+/).filter(Boolean);
+      return parts.slice(0, 2).map(p => p[0].toUpperCase()).join('') || 'U';
+    }
+
+    function onAuthHeaderClick() {
+      const user = getCurrentUser();
+      if (user) openProfileModal();
+      else openAuthModal('register');
+    }
+
+    function updateAuthHeaderUI() {
+      const btn = document.getElementById('auth-header-btn');
+      if (!btn) return;
+      const user = getCurrentUser();
+      if (!user) {
+        btn.innerHTML = `
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+          <span class="hidden sm:inline">Iniciar sesión</span>
+          <span class="sm:hidden">Entrar</span>
+        `;
+      } else {
+        const firstName = user.name.split(' ')[0];
+        const provDot = user.provider === 'google' ? '#4285F4' : user.provider === 'facebook' ? '#1877F2' : 'var(--success)';
+        btn.innerHTML = `
+          <span class="relative w-6 h-6 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold flex items-center justify-center shrink-0">
+            ${escapeHtml(getUserInitials(user.name))}
+            <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border border-[var(--card)]" style="background:${provDot}"></span>
+          </span>
+          <span class="hidden sm:inline max-w-[100px] truncate">${escapeHtml(firstName)}</span>
+        `;
+      }
+    }
+
+    function openAuthModal(tab = 'register', returnToCheckout = false) {
+      pendingCheckoutAfterAuth = !!returnToCheckout;
+      const isReg = tab === 'register';
+
+      openModal({
+        title: isReg ? 'Crear cuenta en ComandaGo' : 'Iniciar sesión',
+        body: `
+          <div class="space-y-4">
+            <!-- Tabs Registro / Login -->
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--content)] border border-[var(--border)]">
+              <button type="button" onclick="openAuthModal('register', ${pendingCheckoutAfterAuth})" class="py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
+                isReg ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'
+              }">Registrarse</button>
+              <button type="button" onclick="openAuthModal('login', ${pendingCheckoutAfterAuth})" class="py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
+                !isReg ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'
+              }">Iniciar sesión</button>
+            </div>
+
+            <!-- Botones sociales (OAuth simulado en local) -->
+            <div class="space-y-2">
+              <button type="button" onclick="openSocialPicker('google', '${tab}')" class="w-full py-2.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] transition-colors flex items-center justify-center gap-2.5 text-sm font-medium text-[var(--foreground)]">
+                ${googleLogoSVG(18)}
+                <span>${isReg ? 'Registrarse' : 'Continuar'} con Google</span>
+              </button>
+              <button type="button" onclick="openSocialPicker('facebook', '${tab}')" class="w-full py-2.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] transition-colors flex items-center justify-center gap-2.5 text-sm font-medium text-[var(--foreground)]">
+                ${facebookLogoSVG(18)}
+                <span>${isReg ? 'Registrarse' : 'Continuar'} con Facebook</span>
+              </button>
+              <p class="text-xs text-center text-[var(--muted-foreground)]">Google y Facebook operan en modo demostración local sin enviar datos externos.</p>
+            </div>
+
+            <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span class="flex-1 h-px bg-[var(--border)]"></span>
+              <span>o ${isReg ? 'regístrate' : 'entra'} manualmente</span>
+              <span class="flex-1 h-px bg-[var(--border)]"></span>
+            </div>
+
+            <div id="auth-error-box" class="hidden rounded-xl border border-[var(--error)]/50 bg-[var(--content)] px-3 py-2 text-xs font-medium" style="color:var(--error)"></div>
+
+            ${isReg ? `
+              <form id="auth-register-form" onsubmit="submitManualRegister(event)" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="space-y-1">
+                    <label for="reg-name" class="text-xs font-medium text-[var(--muted-foreground)]">Nombre completo *</label>
+                    <input id="reg-name" required type="text" placeholder="Ej. Ana López" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+                  </div>
+                  <div class="space-y-1">
+                    <label for="reg-phone" class="text-xs font-medium text-[var(--muted-foreground)]">Teléfono / WhatsApp *</label>
+                    <input id="reg-phone" required type="tel" placeholder="55 1234 5678" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="space-y-1">
+                    <label for="reg-email" class="text-xs font-medium text-[var(--muted-foreground)]">Correo electrónico *</label>
+                    <input id="reg-email" required type="email" placeholder="nombre@correo.com" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+                  </div>
+                  <div class="space-y-1">
+                    <label for="reg-role" class="text-xs font-medium text-[var(--muted-foreground)]">Tipo de cuenta</label>
+                    <select id="reg-role" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40">
+                      <option value="cliente">Cliente (pedir a domicilio)</option>
+                      <option value="repartidor">Repartidor</option>
+                      <option value="admin">Administrador / Cocina</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="space-y-1">
+                    <label for="reg-zone" class="text-xs font-medium text-[var(--muted-foreground)]">Colonia predeterminada</label>
+                    <select id="reg-zone" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40">
+                      ${DELIVERY_ZONES.map(z => `<option value="${z.id}">${z.name}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="reg-street" class="text-xs font-medium text-[var(--muted-foreground)]">Calle y número (opcional)</label>
+                    <input id="reg-street" type="text" placeholder="Ej. Orizaba 104, Int 2" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="space-y-1">
+                    <label for="reg-pass" class="text-xs font-medium text-[var(--muted-foreground)]">Contraseña *</label>
+                    <div class="relative">
+                      <input id="reg-pass" required minlength="6" type="password" placeholder="Mínimo 6 caracteres" oninput="updatePassStrength(this.value)" class="w-full pl-3 pr-10 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+                      <button type="button" onclick="togglePassVisibility('reg-pass', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Ver</button>
+                    </div>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="reg-pass2" class="text-xs font-medium text-[var(--muted-foreground)]">Confirmar contraseña *</label>
+                    <input id="reg-pass2" required minlength="6" type="password" placeholder="Repite la contraseña" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+                  </div>
+                </div>
+
+                <div id="pass-strength-wrap" class="hidden space-y-1">
+                  <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+                    <div id="pass-strength-bar" class="h-full rounded-full transition-all" style="width:0%"></div>
+                  </div>
+                  <p id="pass-strength-label" class="text-xs text-[var(--muted-foreground)]"></p>
+                </div>
+
+                <label class="flex items-start gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer pt-1">
+                  <input id="reg-terms" type="checkbox" required class="mt-0.5 accent-[var(--primary)]" />
+                  <span>Acepto los términos de uso y aviso de privacidad (los datos se guardan solo localmente en este navegador).</span>
+                </label>
+
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95 transition-opacity">
+                  Crear cuenta
+                </button>
+              </form>
+            ` : `
+              <form id="auth-login-form" onsubmit="submitManualLogin(event)" class="space-y-3">
+                <div class="space-y-1">
+                  <label for="log-email" class="text-xs font-medium text-[var(--muted-foreground)]">Correo electrónico *</label>
+                  <input id="log-email" required type="email" placeholder="nombre@correo.com" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+                </div>
+                <div class="space-y-1">
+                  <label for="log-pass" class="text-xs font-medium text-[var(--muted-foreground)]">Contraseña *</label>
+                  <div class="relative">
+                    <input id="log-pass" required type="password" placeholder="Tu contraseña" class="w-full pl-3 pr-10 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+                    <button type="button" onclick="togglePassVisibility('log-pass', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Ver</button>
+                  </div>
+                </div>
+
+                <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-2.5 flex items-center justify-between gap-2 text-xs">
+                  <span class="text-[var(--muted-foreground)]">Cuenta demo: <strong class="text-[var(--foreground)]">valeria@ejemplo.mx</strong></span>
+                  <button type="button" onclick="fillDemoLogin()" class="font-semibold underline shrink-0" style="color:var(--link)">Autocompletar</button>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-95 transition-opacity">
+                  Iniciar sesión
+                </button>
+              </form>
+            `}
+          </div>
+        `
+      });
+    }
+
+    function openSocialPicker(provider, returnTab = 'register') {
+      const label = provider === 'google' ? 'Google' : 'Facebook';
+      const logo = provider === 'google' ? googleLogoSVG(22) : facebookLogoSVG(22);
+      const profiles = SOCIAL_DEMO_PROFILES[provider] || [];
+
+      openModal({
+        title: `Continuar con ${label} (demo)`,
+        body: `
+          <div class="space-y-4">
+            <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 flex items-center gap-3">
+              ${logo}
+              <div class="text-xs leading-relaxed">
+                <p class="font-semibold text-[var(--foreground)]">Simulación de acceso con ${label}</p>
+                <p class="text-[var(--muted-foreground)]">Selecciona una cuenta de prueba o ingresa tu nombre y correo para crear la sesión local.</p>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <p class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Cuentas disponibles</p>
+              ${profiles.map((p, idx) => `
+                <button type="button" onclick="completeSocialAuth('${provider}', ${idx})" class="w-full text-left rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] p-3 flex items-center gap-3 transition-colors">
+                  <span class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0" style="background:${provider === 'google' ? '#4285F4' : '#1877F2'}">
+                    ${escapeHtml(getUserInitials(p.name))}
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold truncate">${escapeHtml(p.name)}</p>
+                    <p class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(p.email)}</p>
+                  </div>
+                  <span class="text-xs font-medium text-[var(--muted-foreground)]">Elegir →</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <form onsubmit="completeCustomSocialAuth(event, '${provider}')" class="border-t border-[var(--border)] pt-3 space-y-2.5">
+              <p class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">O usar otra cuenta ${label}</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="soc-name" required type="text" placeholder="Tu nombre" class="px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)]" />
+                <input id="soc-email" required type="email" placeholder="tu@correo.com" class="px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)]" />
+              </div>
+              <button type="submit" class="w-full py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-semibold">
+                Usar esta cuenta con ${label}
+              </button>
+            </form>
+
+            <button type="button" onclick="openAuthModal('${returnTab}', ${pendingCheckoutAfterAuth})" class="text-xs font-medium underline text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              ← Volver a opciones de acceso
+            </button>
+          </div>
+        `
+      });
+    }
+
+    function upsertSocialUser({ provider, name, email, phone = '', zoneId = 'roma-norte', street = '', ref = '' }) {
+      const cleanEmail = email.trim().toLowerCase();
+      let user = state.users.find(u => u.email.toLowerCase() === cleanEmail);
+      if (!user) {
+        user = {
+          id: 'usr-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+          name: name.trim(),
+          email: cleanEmail,
+          phone: phone || '55 0000 0000',
+          role: 'cliente',
+          provider,
+          demoSecret: null,
+          zoneId,
+          street,
+          ref,
+          createdAt: new Date().toISOString(),
+        };
+        state.users.push(user);
+      }
+      state.currentUserId = user.id;
+      persist();
+      finishAuthTransition(`Sesión iniciada con ${PROVIDER_LABELS[provider]} (${user.name})`);
+    }
+
+    function completeSocialAuth(provider, idx) {
+      const profile = (SOCIAL_DEMO_PROFILES[provider] || [])[idx];
+      if (!profile) return;
+      upsertSocialUser({ provider, ...profile });
+    }
+
+    function completeCustomSocialAuth(e, provider) {
+      e.preventDefault();
+      const name = document.getElementById('soc-name').value.trim();
+      const email = document.getElementById('soc-email').value.trim();
+      if (!name || !email) return;
+      upsertSocialUser({ provider, name, email });
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById('auth-error-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function togglePassVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Ocultar' : 'Ver';
+    }
+
+    function updatePassStrength(val) {
+      const wrap = document.getElementById('pass-strength-wrap');
+      const bar = document.getElementById('pass-strength-bar');
+      const label = document.getElementById('pass-strength-label');
+      if (!wrap || !bar || !label) return;
+      if (!val) { wrap.classList.add('hidden'); return; }
+      wrap.classList.remove('hidden');
+      let score = 0;
+      if (val.length >= 6) score++;
+      if (val.length >= 10) score++;
+      if (/[A-Z]/.test(val) && /[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+      if (score <= 1) {
+        bar.style.width = '30%'; bar.style.background = 'var(--error)'; label.textContent = 'Seguridad: Débil';
+      } else if (score === 2) {
+        bar.style.width = '65%'; bar.style.background = 'var(--warning)'; label.textContent = 'Seguridad: Media';
+      } else {
+        bar.style.width = '100%'; bar.style.background = 'var(--success)'; label.textContent = 'Seguridad: Fuerte';
+      }
+    }
+
+    function fillDemoLogin() {
+      const em = document.getElementById('log-email');
+      const pw = document.getElementById('log-pass');
+      if (em) em.value = 'valeria@ejemplo.mx';
+      if (pw) pw.value = 'Demo1234';
+    }
+
+    function submitManualRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const role = document.getElementById('reg-role').value;
+      const zoneId = document.getElementById('reg-zone').value;
+      const street = document.getElementById('reg-street').value.trim();
+      const pass = document.getElementById('reg-pass').value;
+      const pass2 = document.getElementById('reg-pass2').value;
+      const terms = document.getElementById('reg-terms').checked;
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAuthError('Ingresa un correo electrónico válido.');
+        return;
+      }
+      if (state.users.some(u => u.email.toLowerCase() === email)) {
+        showAuthError('Este correo ya está registrado. Intenta iniciar sesión.');
+        return;
+      }
+      if (pass.length < 6) {
+        showAuthError('La contraseña debe tener al menos 6 caracteres.');
+        return;
+      }
+      if (pass !== pass2) {
+        showAuthError('Las contraseñas no coinciden.');
+        return;
+      }
+      if (!terms) {
+        showAuthError('Debes aceptar los términos de uso para continuar.');
+        return;
+      }
+
+      const newUser = {
+        id: 'usr-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+        name,
+        email,
+        phone,
+        role,
+        provider: 'manual',
+        demoSecret: 'demo_' + pass, // Solo demostración local en navegador
+        zoneId,
+        street,
+        ref: '',
+        createdAt: new Date().toISOString(),
+      };
+
+      state.users.push(newUser);
+      state.currentUserId = newUser.id;
+      persist();
+      finishAuthTransition(`¡Bienvenido(a), ${newUser.name.split(' ')[0]}! Cuenta creada.`);
+    }
+
+    function submitManualLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('log-email').value.trim().toLowerCase();
+      const pass = document.getElementById('log-pass').value;
+      const user = state.users.find(u => u.email.toLowerCase() === email);
+
+      if (!user) {
+        showAuthError('No encontramos una cuenta con ese correo.');
+        return;
+      }
+      if (user.provider !== 'manual') {
+        showAuthError(`Esta cuenta fue registrada con ${PROVIDER_LABELS[user.provider]}. Usa ese botón para entrar.`);
+        return;
+      }
+      if (user.demoSecret !== 'demo_' + pass) {
+        showAuthError('Contraseña incorrecta. Verifica tus datos.');
+        return;
+      }
+
+      state.currentUserId = user.id;
+      persist();
+      finishAuthTransition(`¡Hola de nuevo, ${user.name.split(' ')[0]}!`);
+    }
+
+    function finishAuthTransition(message) {
+      const resumeCheckout = pendingCheckoutAfterAuth && state.cart.length > 0;
+      pendingCheckoutAfterAuth = false;
+      closeModal();
+      renderAll();
+      showToast(message, 'success');
+      if (resumeCheckout) {
+        setTimeout(() => openCheckoutModal(), 80);
+      }
+    }
+
+    function openProfileModal() {
+      const user = getCurrentUser();
+      if (!user) { openAuthModal('login'); return; }
+
+      const myOrders = state.orders.filter(o =>
+        o.userId === user.id ||
+        (o.customer?.email && o.customer.email.toLowerCase() === user.email.toLowerCase()) ||
+        (user.phone && user.phone !== '55 0000 0000' && o.customer?.phone === user.phone)
+      );
+
+      openModal({
+        title: 'Mi cuenta y pedidos',
+        body: `
+          <div class="space-y-4">
+            <!-- Cabecera del perfil -->
+            <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-base flex items-center justify-center shrink-0">
+                  ${escapeHtml(getUserInitials(user.name))}
+                </div>
+                <div class="min-w-0">
+                  <p class="font-bold text-sm truncate">${escapeHtml(user.name)}</p>
+                  <p class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(user.email)}</p>
+                  <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] font-medium">${ROLE_LABELS[user.role] || user.role}</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">Acceso: ${PROVIDER_LABELS[user.provider] || user.provider}</span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" onclick="logoutUser()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:text-[var(--error)] text-xs font-medium shrink-0">
+                Salir
+              </button>
+            </div>
+
+            <!-- Edición rápida de datos de entrega -->
+            <form onsubmit="saveUserProfile(event)" class="space-y-2.5">
+              <p class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Datos predeterminados de entrega</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="prof-name" required type="text" value="${escapeHtml(user.name)}" placeholder="Nombre" class="px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)]" />
+                <input id="prof-phone" required type="tel" value="${escapeHtml(user.phone || '')}" placeholder="Teléfono" class="px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)]" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <select id="prof-zone" class="px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)]">
+                  ${DELIVERY_ZONES.map(z => `<option value="${z.id}" ${z.id === user.zoneId ? 'selected' : ''}>${z.name}</option>`).join('')}
+                </select>
+                <input id="prof-street" type="text" value="${escapeHtml(user.street || '')}" placeholder="Calle y número" class="px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)]" />
+              </div>
+              <input id="prof-ref" type="text" value="${escapeHtml(user.ref || '')}" placeholder="Referencias para el repartidor" class="w-full px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)]" />
+              <div class="flex justify-end">
+                <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Guardar datos</button>
+              </div>
+            </form>
+
+            <!-- Historial de pedidos vinculados -->
+            <div class="border-t border-[var(--border)] pt-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Mis pedidos (${myOrders.length})</p>
+              </div>
+              ${myOrders.length === 0 ? `
+                <p class="text-xs text-[var(--muted-foreground)] py-3 text-center">Aún no tienes pedidos asociados a esta cuenta.</p>
+              ` : `
+                <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  ${myOrders.map(o => {
+                    const sm = STATUS_META[o.status];
+                    return `
+                      <button type="button" onclick="closeModal(); openTrackingFor('${o.code}')" class="w-full text-left rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] p-2.5 flex items-center justify-between gap-2 transition-colors">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold tabular-nums">${o.code}</span>
+                            <span class="text-xs font-medium" style="color:var(${sm.colorVar})">${sm.short}</span>
+                          </div>
+                          <p class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(o.address.street)}, ${escapeHtml(o.address.zoneName)}</p>
+                        </div>
+                        <span class="text-xs font-semibold tabular-nums shrink-0">${formatMXN(o.total)} →</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        `
+      });
+    }
+
+    function saveUserProfile(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+      user.name = document.getElementById('prof-name').value.trim();
+      user.phone = document.getElementById('prof-phone').value.trim();
+      user.zoneId = document.getElementById('prof-zone').value;
+      user.street = document.getElementById('prof-street').value.trim();
+      user.ref = document.getElementById('prof-ref').value.trim();
+      persist();
+      renderAll();
+      openProfileModal();
+      showToast('Datos de tu perfil actualizados', 'success');
+    }
+
+    function logoutUser() {
+      state.currentUserId = null;
+      persist();
+      closeModal();
+      renderAll();
+      showToast('Sesión cerrada correctamente');
+    }
+
+    // Redibujar mapa cuando el usuario cambia tema claro/oscuro en el host
+    window.addEventListener('themechange', () => renderAll());
+    window.addEventListener('resize', () => updateNavUI());
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+
+    // Sincronización automática con tema claro/oscuro del dispositivo
+    (function syncSystemTheme() {
+      const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+      const apply = () => {
+        const isDark = mq ? mq.matches : false;
+        document.documentElement.classList.toggle('light', !isDark);
+        document.documentElement.classList.toggle('dark', isDark);
+        window.dispatchEvent(new Event('themechange'));
+      };
+      apply();
+      if (mq && mq.addEventListener) mq.addEventListener('change', apply);
+    })();
+
+    // Manejo nativo del botón Atrás en Android
+    window.handleAndroidBack = function() {
+      const modal = document.getElementById('modal-root');
+      if (modal && !modal.classList.contains('hidden')) {
+        closeModal();
+        return true;
+      }
+      const drawer = document.getElementById('mobile-cart-drawer');
+      if (drawer && !drawer.classList.contains('hidden')) {
+        toggleMobileCart(false);
+        return true;
+      }
+      if (state && state.activeView !== 'pedidos') {
+        setView('pedidos');
+        return true;
+      }
+      return false;
+    };
+
+    // Registro de Service Worker (solo bajo HTTP/HTTPS para modo PWA offline)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Inicio
+    renderAll();
+  </script>
+</body>
+</html>

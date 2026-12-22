@@ -1,0 +1,18 @@
+ComandaGo — Paquete móvil (PWA para Android y iPhone)
+======================================================
+
+Este paquete funciona 100% sin dependencias externas (incluye Tailwind local,
+íconos y Service Worker para uso sin conexión).
+
+OPCION 1: Instalar como App en Android (Chrome) o iPhone (Safari)
+-----------------------------------------------------------------
+1. Sube el contenido de esta carpeta a un hosting gratuito con HTTPS:
+   - Netlify Drop: https://app.netlify.com/drop (arrastra la carpeta y listo)
+   - O Vercel / GitHub Pages.
+2. Abre la URL generada desde tu celular:
+   - Android (Chrome): menú ⋮ -> "Instalar aplicación" o "Agregar a pantalla principal".
+   - iPhone (Safari): botón Compartir -> "Agregar a inicio".
+3. ¡Listo! Se abrirá en pantalla completa con ícono propio y funcionará incluso sin internet.
+
+Nota: Los datos (pedidos, cuentas de usuario, firmas) se guardan en localStorage del celular.
+El registro con Google/Facebook está en modo demostración local.
